@@ -1,86 +1,79 @@
 <?php
+namespace App\Models;
+
+use App\Core\Database;
+
 /**
- * Modelo de Classificação Oficial e Medalhas (campeonato_classificacao)
- * Padrão IDÊNTICO ao site principal (models/classificacaoModel.php)
+ * Model de Classificação Oficial e Medalhas
  */
-
-include_once __DIR__ . "/../db/conexao.php";
-
-class Classificacao {
-
-    private $conexao;
-
-    public function __construct() {
-        $c = new Conexao();
-        $this->conexao = $c->conectar();
-    }
-
-    public function buscarPorCategoria(int $idCategoria): array {
-        $sql = "SELECT 
-                    c.*,
-                    i.nome_atleta_snapshot AS nome_atleta,
-                    i.dojo_snapshot AS dojo,
-                    i.graduacao_nome_snapshot AS graduacao_nome
-                FROM campeonato_classificacao c
-                JOIN campeonato_inscricoes i ON c.id_inscricao = i.id_inscricao
-                WHERE c.id_categoria = ?
-                ORDER BY c.colocacao ASC";
-
-        $stmt = $this->conexao->prepare($sql);
+class ClassificacaoModel
+{
+    public static function byCategoria(int $idCategoria): array
+    {
+        $conn = Database::getConnection();
+        $sql = "
+            SELECT cl.*, i.nome_atleta_snapshot AS nome_atleta, i.dojo_snapshot AS dojo, i.graduacao_nome_snapshot,
+                   c.nome AS categoria_nome, c.modalidade
+            FROM campeonato_classificacoes cl
+            JOIN campeonato_inscricoes i ON cl.id_inscricao = i.id_inscricao
+            JOIN campeonato_categorias c ON cl.id_categoria = c.id_categoria
+            WHERE cl.id_categoria = ?
+            ORDER BY cl.colocacao ASC
+        ";
+        $stmt = $conn->prepare($sql);
         $stmt->bind_param("i", $idCategoria);
         $stmt->execute();
         $res = $stmt->get_result();
-        $lista = [];
-        while ($row = $res->fetch_assoc()) {
-            $lista[] = $row;
-        }
+        $podio = $res->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
-        return $lista;
+        return $podio;
     }
 
-    public function obterQuadroMedalhas(int $idCampeonato): array {
-        $sql = "SELECT 
-                    i.dojo_snapshot AS dojo,
-                    SUM(CASE WHEN c.medalha = 'ouro' THEN 1 ELSE 0 END) AS ouro,
-                    SUM(CASE WHEN c.medalha = 'prata' THEN 1 ELSE 0 END) AS prata,
-                    SUM(CASE WHEN c.medalha = 'bronze' THEN 1 ELSE 0 END) AS bronze,
-                    COUNT(c.id_classificacao) AS total_medalhas
-                FROM campeonato_classificacao c
-                JOIN campeonato_inscricoes i ON c.id_inscricao = i.id_inscricao
-                WHERE c.id_campeonato = ? AND c.medalha != 'nenhuma'
-                GROUP BY i.dojo_snapshot
-                ORDER BY ouro DESC, prata DESC, bronze DESC, total_medalhas DESC";
+    public static function savePodium(int $idCampeonato, int $idCategoria, int $idInscricao, int $colocacao, string $medalha, int $pontosEquipe = 0): int
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("
+            INSERT INTO campeonato_classificacoes (id_campeonato, id_categoria, id_inscricao, colocacao, medalha, pontos_equipe, homologado)
+            VALUES (?, ?, ?, ?, ?, ?, 1)
+            ON DUPLICATE KEY UPDATE id_inscricao = VALUES(id_inscricao), medalha = VALUES(medalha), pontos_equipe = VALUES(pontos_equipe)
+        ");
+        $stmt->bind_param("iiiisi", $idCampeonato, $idCategoria, $idInscricao, $colocacao, $medalha, $pontosEquipe);
+        $stmt->execute();
+        $id = $conn->insert_id;
+        $stmt->close();
+        return $id;
+    }
 
-        $stmt = $this->conexao->prepare($sql);
+    public static function deleteByCategoria(int $idCategoria): void
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("DELETE FROM campeonato_classificacoes WHERE id_categoria = ?");
+        $stmt->bind_param("i", $idCategoria);
+        $stmt->execute();
+        $stmt->close();
+    }
+
+    public static function getMedalTable(int $idCampeonato): array
+    {
+        $conn = Database::getConnection();
+        $sql = "
+            SELECT i.dojo_snapshot AS dojo,
+                   COUNT(CASE WHEN cl.medalha = 'ouro' THEN 1 END) AS ouro,
+                   COUNT(CASE WHEN cl.medalha = 'prata' THEN 1 END) AS prata,
+                   COUNT(CASE WHEN cl.medalha = 'bronze' THEN 1 END) AS bronze,
+                   COUNT(cl.id_classificacao) AS total_medalhas
+            FROM campeonato_classificacoes cl
+            JOIN campeonato_inscricoes i ON cl.id_inscricao = i.id_inscricao
+            WHERE cl.id_campeonato = ? AND cl.homologado = 1
+            GROUP BY i.dojo_snapshot
+            ORDER BY ouro DESC, prata DESC, bronze DESC, total_medalhas DESC
+        ";
+        $stmt = $conn->prepare($sql);
         $stmt->bind_param("i", $idCampeonato);
         $stmt->execute();
         $res = $stmt->get_result();
-        $lista = [];
-        while ($row = $res->fetch_assoc()) {
-            $lista[] = $row;
-        }
+        $table = $res->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
-        return $lista;
-    }
-
-    public function limparPorCategoria(int $idCategoria): bool {
-        $stmt = $this->conexao->prepare("DELETE FROM campeonato_classificacao WHERE id_categoria = ?");
-        $stmt->bind_param("i", $idCategoria);
-        $ok = $stmt->execute();
-        $stmt->close();
-        return $ok;
-    }
-
-    public function gravarColocacao(int $idCampeonato, int $idCategoria, int $idInscricao, int $colocacao, string $medalha, int $pontos, ?int $homologadoPor = null): int {
-        $sql = "INSERT INTO campeonato_classificacao (
-            id_campeonato, id_categoria, id_inscricao, colocacao, medalha, pontos_ranking, homologado_por
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)";
-
-        $stmt = $this->conexao->prepare($sql);
-        $stmt->bind_param("iiiisii", $idCampeonato, $idCategoria, $idInscricao, $colocacao, $medalha, $pontos, $homologadoPor);
-        $stmt->execute();
-        $id = $stmt->insert_id;
-        $stmt->close();
-        return $id;
+        return $table;
     }
 }

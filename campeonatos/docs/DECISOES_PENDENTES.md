@@ -30,7 +30,7 @@ Este documento registra explicitamente a origem de cada regra, as decisões de e
 ### C. Decisões Técnicas de Engenharia Adotadas
 - Padrão **Dual-Database** em PHP puro com conexão nativa `mysqli` gerenciando Prepared Statements;
 - **Snapshot Cadastral Imutável** na tabela `campeonato_inscricoes`: os dados do atleta na data do evento são congelados para blindar súmulas históricas de alterações futuras no cadastro corporativo;
-- Utilização estrita das bibliotecas locais já existentes na pasta `libs/` (Bootstrap, Select2, DataTables, TinyMCE, Chart.js, Font Awesome, AlertifyJS, FPDF).
+- Utilização estrita das bibliotecas locais disponíveis em `public/assets/vendor/` (Bootstrap, Select2, DataTables, TinyMCE, Chart.js, Font Awesome, AlertifyJS e FPDF).
 
 ---
 

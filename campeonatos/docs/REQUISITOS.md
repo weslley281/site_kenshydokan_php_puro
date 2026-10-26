@@ -17,13 +17,12 @@ O **Sistema Oficial de Gestão de Campeonatos e Súmulas Kenshydokan Jutsu** é 
 - **RNF02 — Banco de Dados**: Utilizar **MariaDB** com charset `utf8mb4_unicode_ci` e motor `InnoDB`. Todas as operações de leitura e escrita devem ser realizadas por meio da extensão nativa **`mysqli`** com **Prepared Statements** obrigatórios em 100% das consultas com parâmetros.
 - **RNF03 — Isolamento Arquitetural**: O sistema residirá em um banco de dados próprio chamado `campeonatos`. O banco do site principal (`u515961161_kenshydokan`) será acessado em modo **estritamente somente-leitura** para consulta aos filiados. Nenhum arquivo do domínio raiz será alterado.
 - **RNF04 — Arquitetura de Software**: Adoção do padrão arquitetural **MVC (Model-View-Controller)** com separação estrita de camadas:
-  - `Core/`: Roteamento, conexão segura mysqli, sessão, CSRF e controladores base.
-  - `Models/`: Mapeamento de tabelas e operações SQL.
-  - `Views/`: Apresentação em HTML5 responsivo.
-  - `Controllers/`: Tratamento de requisições e fluxo de controle.
-  - `Services/`: Regras de negócio complexas (motores de pontuação, sorteio de chaves, geração de PDFs).
-  - `Validators/`: Validação de entradas e regras de elegibilidade.
-- **RNF05 — Bibliotecas Locais**: Utilizar exclusivamente as bibliotecas já disponíveis no workspace (`libs/`):
+  - `core/`: Roteamento, conexão segura mysqli, sessão, CSRF e controladores base.
+  - `models/`: Mapeamento de tabelas e operações SQL.
+  - `views/`: Apresentação em HTML5 responsivo.
+  - `controllers/`: Tratamento de requisições e fluxo de controle.
+  - `services/`: Regras de negócio complexas (motores de pontuação, sorteio de chaves, geração de PDFs).
+- **RNF05 — Bibliotecas Locais**: Utilizar exclusivamente as bibliotecas locais disponíveis em `public/assets/vendor/`:
   - Bootstrap 5 (design responsivo e acessível);
   - Select2.js (seleção pesquisável de atletas e categorias);
   - DataTables.js (tabelas interativas com paginação, filtros e ordenação);

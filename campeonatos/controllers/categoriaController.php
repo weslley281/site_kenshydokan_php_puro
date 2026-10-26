@@ -1,84 +1,104 @@
 <?php
+namespace App\Controllers;
+
+use App\Core\Controller;
+use App\Core\Session;
+use App\Models\CategoriaModel;
+use App\Models\CampeonatoModel;
+use App\Models\AuditoriaModel;
+
 /**
- * Controlador de Categorias
- * Padrão IDÊNTICO ao site principal (controllers/categoriaController.php)
+ * Controlador de Gestão de Categorias
  */
+class CategoriaController extends Controller
+{
+    public function index(string $id): void
+    {
+        $this->requireAuth();
+        $id = (int)$id;
+        $campeonato = CampeonatoModel::find($id);
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+        if (!$campeonato) {
+            Session::flash('error', 'Campeonato não encontrado.');
+            $this->redirect('/campeonatos');
+        }
 
-include_once __DIR__ . "/../models/categoriaModel.php";
-include_once __DIR__ . "/../models/auditoriaModel.php";
-include_once __DIR__ . "/alertHelper.php";
+        $categorias = CategoriaModel::byCampeonato($id);
 
-if (!isset($_SESSION["id_usuario"])) {
-    exibirMensagemEredirecionar("Acesso restrito.", "../views/login.php");
-}
+        $this->render('categorias/index', [
+            'title' => 'Categorias | ' . $campeonato['titulo'],
+            'campeonato' => $campeonato,
+            'categorias' => $categorias
+        ]);
+    }
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $categoriaModel = new Categoria();
-    $tipo = $_POST["tipo"] ?? "";
-    $idCampeonato = (int)($_POST["id_campeonato"] ?? 0);
+    public function store(): void
+    {
+        $this->requireAdmin();
+        $this->validateCsrf();
 
-    if ($tipo === "criar_categoria") {
-        $dados = [
+        $idCampeonato = (int)$this->post('id_campeonato', 0);
+        $nome = trim($this->post('nome', ''));
+        $modalidade = $this->post('modalidade', 'kumite');
+        $sexo = $this->post('sexo', 'misto');
+
+        if (empty($nome) || $idCampeonato <= 0) {
+            Session::flash('error', 'Nome da categoria é obrigatório.');
+            $this->redirect("/campeonatos/{$idCampeonato}/categorias");
+        }
+
+        $pesoMin = $this->post('peso_min') !== '' ? (float)$this->post('peso_min') : null;
+        $pesoMax = $this->post('peso_max') !== '' ? (float)$this->post('peso_max') : null;
+
+        $catId = CategoriaModel::create([
             'id_campeonato' => $idCampeonato,
-            'nome' => trim($_POST['nome'] ?? ''),
-            'modalidade' => $_POST['modalidade'] ?? 'kumite',
-            'sexo' => $_POST['sexo'] ?? 'misto',
-            'idade_min' => (int)($_POST['idade_min'] ?? 0),
-            'idade_max' => (int)($_POST['idade_max'] ?? 99),
-            'peso_min' => $_POST['peso_min'] !== '' ? (float)$_POST['peso_min'] : null,
-            'peso_max' => $_POST['peso_max'] !== '' ? (float)$_POST['peso_max'] : null,
-            'tolerancia_peso_kg' => (float)($_POST['tolerancia_peso_kg'] ?? 0.0),
-            'duracao_luta_segundos' => (int)($_POST['duracao_luta_segundos'] ?? 180),
-            'tipo_chaveamento' => $_POST['tipo_chaveamento'] ?? 'eliminatoria_simples',
-            'exige_pesagem' => isset($_POST['exige_pesagem']) ? (int)$_POST['exige_pesagem'] : 1
-        ];
+            'modalidade' => $modalidade,
+            'nome' => $nome,
+            'sexo' => $sexo,
+            'idade_min' => (int)$this->post('idade_min', 0),
+            'idade_max' => (int)$this->post('idade_max', 99),
+            'peso_min' => $pesoMin,
+            'peso_max' => $pesoMax,
+            'graduacao_inicio_id' => $this->post('graduacao_inicio_id') ? (int)$this->post('graduacao_inicio_id') : null,
+            'graduacao_fim_id' => $this->post('graduacao_fim_id') ? (int)$this->post('graduacao_fim_id') : null,
+            'nivel_competitivo' => $this->post('nivel_competitivo', 'Geral'),
+            'exige_pesagem' => (int)$this->post('exige_pesagem', 1)
+        ]);
 
-        if (empty($dados['nome'])) {
-            exibirMensagemEredirecionar("Informe o nome da categoria.", "../views/categorias.php?id=" . $idCampeonato);
+        AuditoriaModel::log('CRIAR_CATEGORIA', 'campeonato_categorias', $catId, null, ['nome' => $nome], null, $idCampeonato);
+        Session::flash('success', "Categoria '{$nome}' cadastrada com sucesso!");
+        $this->redirect("/campeonatos/{$idCampeonato}/categorias");
+    }
+
+    public function destroy(string $id): void
+    {
+        $this->requireAdmin();
+        $this->validateCsrf();
+        $id = (int)$id;
+
+        $categoria = CategoriaModel::find($id);
+        if ($categoria) {
+            $idCampeonato = (int)$categoria['id_campeonato'];
+            CategoriaModel::delete($id);
+            AuditoriaModel::log('EXCLUIR_CATEGORIA', 'campeonato_categorias', $id, $categoria, null, null, $idCampeonato);
+            Session::flash('success', 'Categoria removida com sucesso!');
+            $this->redirect("/campeonatos/{$idCampeonato}/categorias");
         }
 
-        $id = $categoriaModel->criarCategoria($dados);
-        if ($id > 0) {
-            Auditoria::log("CRIAR_CATEGORIA", "campeonato_categorias", $id, null, $dados, null, $idCampeonato);
-            exibirMensagemEredirecionar("Categoria criada com sucesso!", "../views/categorias.php?id=" . $idCampeonato);
-        } else {
-            exibirMensagemEredirecionar("Erro ao criar categoria.", "../views/categorias.php?id=" . $idCampeonato);
-        }
+        Session::flash('error', 'Categoria não encontrada.');
+        $this->redirect('/campeonatos');
+    }
 
-    } elseif ($tipo === "editar_categoria") {
-        $idCategoria = (int)($_POST['id_categoria'] ?? 0);
-        $dados = [
-            'nome' => trim($_POST['nome'] ?? ''),
-            'modalidade' => $_POST['modalidade'] ?? 'kumite',
-            'sexo' => $_POST['sexo'] ?? 'misto',
-            'idade_min' => (int)($_POST['idade_min'] ?? 0),
-            'idade_max' => (int)($_POST['idade_max'] ?? 99),
-            'peso_min' => $_POST['peso_min'] !== '' ? (float)$_POST['peso_min'] : null,
-            'peso_max' => $_POST['peso_max'] !== '' ? (float)$_POST['peso_max'] : null,
-            'tolerancia_peso_kg' => (float)($_POST['tolerancia_peso_kg'] ?? 0.0),
-            'duracao_luta_segundos' => (int)($_POST['duracao_luta_segundos'] ?? 180),
-            'tipo_chaveamento' => $_POST['tipo_chaveamento'] ?? 'eliminatoria_simples',
-            'exige_pesagem' => isset($_POST['exige_pesagem']) ? (int)$_POST['exige_pesagem'] : 1
-        ];
+    public function loadDefaultTemplate(string $id): void
+    {
+        $this->requireAdmin();
+        $this->validateCsrf();
+        $id = (int)$id;
 
-        if ($categoriaModel->editarCategoria($idCategoria, $dados)) {
-            Auditoria::log("EDITAR_CATEGORIA", "campeonato_categorias", $idCategoria, null, $dados, null, $idCampeonato);
-            exibirMensagemEredirecionar("Categoria atualizada com sucesso!", "../views/categorias.php?id=" . $idCampeonato);
-        } else {
-            exibirMensagemEredirecionar("Erro ao editar categoria.", "../views/categorias.php?id=" . $idCampeonato);
-        }
+        CategoriaModel::createDefaultTemplate($id);
+        AuditoriaModel::log('CARGA_TEMPLATE_CATEGORIAS', 'campeonatos', $id, null, null, 'Carga do modelo padrão', $id);
 
-    } elseif ($tipo === "excluir_categoria") {
-        $idCategoria = (int)($_POST['id_categoria'] ?? 0);
-        if ($categoriaModel->excluirCategoria($idCategoria)) {
-            Auditoria::log("EXCLUIR_CATEGORIA", "campeonato_categorias", $idCategoria, null, null, null, $idCampeonato);
-            exibirMensagemEredirecionar("Categoria excluída com sucesso.", "../views/categorias.php?id=" . $idCampeonato);
-        } else {
-            exibirMensagemEredirecionar("Erro ao excluir categoria.", "../views/categorias.php?id=" . $idCampeonato);
-        }
+        Session::flash('success', 'Categorias do modelo oficial importadas com sucesso!');
+        $this->redirect("/campeonatos/{$id}/categorias");
     }
 }

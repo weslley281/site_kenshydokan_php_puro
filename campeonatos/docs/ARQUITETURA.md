@@ -10,7 +10,7 @@
 A arquitetura do sistema foi projetada sob os seguintes pilares fundamentais:
 
 1. **PHP Puro Sem Frameworks**: Nenhum microframework ou framework corporativo é utilizado. Toda a infraestrutura (roteamento, injeção de dependências básica, despacho de controladores, renderização de templates e abstração de banco) é implementada em código nativo, limpo e auditável.
-2. **Isolamento Total do Subdomínio**: A aplicação reside no diretório `campeonatos/` e seu DocumentRoot público aponta exclusivamente para `campeonatos/public/`, garantindo que arquivos de configuração, models, controllers, storage e documentação fiquem inacessíveis diretamente via web.
+2. **Isolamento do Subdomínio**: A aplicação reside em `campeonatos/`. O DocumentRoot pode apontar para a raiz do subdomínio: o `.htaccess` encaminha as rotas ao front controller e bloqueia o acesso web direto às camadas internas. Os assets públicos são servidos de `public/assets/`.
 3. **Isolamento de Banco de Dados (Dual-Database Pattern)**:
    - **Banco Operacional (`campeonatos`)**: Armazena 100% dos dados gerados pela plataforma de campeonatos.
    - **Banco Corporativo do Site Raiz (`u515961161_kenshydokan`)**: Acessado exclusivamente em modo de **somente leitura** por meio do `FiliadoModel` para carregar a lista de atletas cadastrados. Nenhuma escrita ou alteração de esquema é permitida no banco raiz.
@@ -25,18 +25,18 @@ sequenceDiagram
     autonumber
     actor User as Usuário / Operador
     participant Web as Apache (Subdomínio)
-    participant Front as public/index.php (Front Controller)
+    participant Front as index.php / public/index.php (Front Controller)
     participant Router as Core/Router.php
     participant Auth as Core/Session.php & Core/Csrf.php
-    participant Ctrl as App/Controllers/*Controller.php
-    participant Svc as App/Services/*Service.php
-    participant Model as App/Models/*Model.php
+    participant Ctrl as controllers/*Controller.php
+    participant Svc as services/*Service.php
+    participant Model as models/*Model.php
     participant DB_Camp as MariaDB (campeonatos)
     participant DB_Root as MariaDB (u515961161_kenshydokan)
-    participant View as App/Views/*.php
+    participant View as views/**/*.php
 
     User->>Web: Requisição HTTP (GET / POST / AJAX)
-    Web->>Front: Redireciona para public/index.php
+    Web->>Front: Encaminha para o front controller
     Front->>Router: Despacha rota correspondente
     Router->>Auth: Valida sessão ativa e token CSRF (POST)
     Auth-->>Router: Autorizado
@@ -125,86 +125,19 @@ d:/WAMP64/www/site_kenshydokan_php_puro/campeonatos/
 │   ├── logs/                         # Logs de erros e auditoria técnica
 │   ├── uploads/                      # Logos e documentos enviados
 │   └── generated/                    # PDFs temporários gerados pelo FPDF
-├── app/
-│   ├── Core/
-│   │   ├── Database.php
-│   │   ├── Router.php
-│   │   ├── Controller.php
-│   │   ├── View.php
-│   │   ├── Session.php
-│   │   └── Csrf.php
-│   ├── Controllers/
-│   │   ├── AuthController.php
-│   │   ├── DashboardController.php
-│   │   ├── CampeonatoController.php
-│   │   ├── CategoriaController.php
-│   │   ├── InscricaoController.php
-│   │   ├── PesagemController.php
-│   │   ├── ChaveamentoController.php
-│   │   ├── TatameController.php
-│   │   ├── SumulaKumiteController.php
-│   │   ├── SumulaKataController.php
-│   │   ├── SumulaTameshiwariController.php
-│   │   ├── HomologacaoController.php
-│   │   ├── CertificadoController.php
-│   │   ├── RelatorioController.php
-│   │   └── AuditoriaController.php
-│   ├── Models/
-│   │   ├── FiliadoModel.php
-│   │   ├── CampeonatoModel.php
-│   │   ├── CategoriaModel.php
-│   │   ├── InscricaoModel.php
-│   │   ├── PesagemModel.php
-│   │   ├── ChaveModel.php
-│   │   ├── LutaModel.php
-│   │   ├── SumulaKumiteModel.php
-│   │   ├── SumulaKataModel.php
-│   │   ├── SumulaTameshiwariModel.php
-│   │   ├── ClassificacaoModel.php
-│   │   ├── CertificadoModel.php
-│   │   ├── UsuarioModel.php
-│   │   └── AuditoriaModel.php
-│   ├── Services/
-│   │   ├── ChaveamentoService.php
-│   │   ├── KumiteEngineService.php
-│   │   ├── KataEngineService.php
-│   │   ├── TameshiwariEngineService.php
-│   │   ├── PesagemService.php
-│   │   ├── PdfService.php
-│   │   └── AuditoriaService.php
-│   ├── Validators/
-│   │   ├── InscricaoValidator.php
-│   │   ├── CategoriaValidator.php
-│   │   └── PesagemValidator.php
-│   ├── Policies/
-│   │   └── AuthorizationPolicy.php
-│   └── Views/
-│       ├── layouts/
-│       │   ├── main.php
-│       │   ├── tatame.php
-│       │   ├── navbar.php
-│       │   └── footer.php
-│       ├── auth/
-│       ├── dashboard/
-│       ├── campeonatos/
-│       ├── categorias/
-│       ├── inscricoes/
-│       ├── pesagem/
-│       ├── chaveamento/
-│       ├── tatames/
-│       ├── sumulas/
-│       ├── resultados/
-│       ├── certificados/
-│       ├── relatorios/
-│       └── auditoria/
+├── autoload.php                       # Autoload nativo para os namespaces App\\
+├── controllers/                       # Controladores MVC
+├── core/                              # Router, Controller, View, Session, CSRF e Database
+├── models/                            # Acesso aos dados
+├── services/                          # Regras de negócio e geração de PDFs
+├── views/                             # Views agrupadas por funcionalidade e layouts
 ├── public/
-│   ├── index.php                     # Front-controller único
-│   ├── .htaccess                     # Reescrita para subdomínio
+│   ├── index.php                     # Front controller compatível
 │   └── assets/
 │       ├── css/
 │       ├── js/
-│       └── vendor/                   # Links ou inclusões locais das bibliotecas de ../libs/
+│       └── vendor/                   # Bibliotecas locais usadas pela aplicação
+├── index.php                         # Entrada do subdomínio
 └── tests/
-    ├── Unit/
-    └── Integration/
+    └── run_tests.php                 # Testes de regras sem conexão ao banco
 ```

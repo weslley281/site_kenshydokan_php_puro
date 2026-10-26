@@ -1,157 +1,123 @@
 <?php
+namespace App\Models;
+
+use App\Core\Database;
+
 /**
- * Modelo de Súmula Digital de Kumite (campeonato_sumula_kumite e campeonato_eventos_kumite)
- * Regras Oficiais Kenshydokan Jutsu (6 Waza-ari = 3.0 pts, 2 Chui = 0.5 pt, Golden Score, etc.)
- * Padrão IDÊNTICO ao site principal (models/sumulaKumiteModel.php)
+ * Model de Súmula Digital de Kumite
  */
-
-include_once __DIR__ . "/../db/conexao.php";
-
-class SumulaKumite {
-
-    private $conexao;
-
-    public function __construct() {
-        $c = new Conexao();
-        $this->conexao = $c->conectar();
+class SumulaKumiteModel
+{
+    public static function byLuta(int $idLuta): ?array
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("SELECT * FROM campeonato_sumulas_kumite WHERE id_luta = ? LIMIT 1");
+        $stmt->bind_param("i", $idLuta);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $sumula = $res->fetch_assoc();
+        $stmt->close();
+        return $sumula ?: null;
     }
 
-    public function buscarOuCriarInicial(int $idLuta): array {
-        $existente = $this->buscarPorLuta($idLuta);
-        if ($existente) {
-            return $existente;
+    public static function createInitial(int $idLuta): int
+    {
+        $existing = self::byLuta($idLuta);
+        if ($existing) {
+            return (int)$existing['id_sumula'];
         }
 
-        $stmt = $this->conexao->prepare("INSERT INTO campeonato_sumula_kumite (id_luta) VALUES (?)");
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("INSERT INTO campeonato_sumulas_kumite (id_luta) VALUES (?)");
         $stmt->bind_param("i", $idLuta);
         $stmt->execute();
-        $stmt->close();
-
-        return $this->buscarPorLuta($idLuta);
-    }
-
-    public function buscarPorLuta(int $idLuta): ?array {
-        $stmt = $this->conexao->prepare("SELECT * FROM campeonato_sumula_kumite WHERE id_luta = ?");
-        $stmt->bind_param("i", $idLuta);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-        return $row ?: null;
-    }
-
-    public function atualizarPlacar(int $idSumula, array $dados): bool {
-        $sql = "UPDATE campeonato_sumula_kumite SET 
-            tempo_decorrido_segundos = ?, pontos_aka = ?, pontos_shiro = ?,
-            wazaari_aka = ?, wazaari_shiro = ?, ippon_aka = ?, ippon_shiro = ?,
-            shido_aka = ?, shido_shiro = ?, chui_aka = ?, chui_shiro = ?,
-            saidas_aka = ?, saidas_shiro = ?, hansoku_make_aka = ?, hansoku_make_shiro = ?,
-            golden_score_ativo = ?, vencedor_id = ?, motivo_encerramento = ?
-            WHERE id_sumula = ?";
-
-        $stmt = $this->conexao->prepare($sql);
-        $tempo = (int)$dados['tempo_decorrido_segundos'];
-        $ptAka = (float)$dados['pontos_aka'];
-        $ptShiro = (float)$dados['pontos_shiro'];
-        $wAka = (int)$dados['wazaari_aka'];
-        $wShiro = (int)$dados['wazaari_shiro'];
-        $iAka = (int)$dados['ippon_aka'];
-        $iShiro = (int)$dados['ippon_shiro'];
-        $sAka = (int)$dados['shido_aka'];
-        $sShiro = (int)$dados['shido_shiro'];
-        $cAka = (int)$dados['chui_aka'];
-        $cShiro = (int)$dados['chui_shiro'];
-        $saiAka = (int)$dados['saidas_aka'];
-        $saiShiro = (int)$dados['saidas_shiro'];
-        $hmAka = (int)$dados['hansoku_make_aka'];
-        $hmShiro = (int)$dados['hansoku_make_shiro'];
-        $gs = (int)$dados['golden_score_ativo'];
-        $vencId = !empty($dados['vencedor_id']) ? (int)$dados['vencedor_id'] : null;
-
-        $stmt->bind_param(
-            "iddiiiiiiiiiiiiisii",
-            $tempo, $ptAka, $ptShiro, $wAka, $wShiro, $iAka, $iShiro,
-            $sAka, $sShiro, $cAka, $cShiro, $saiAka, $saiShiro,
-            $hmAka, $hmShiro, $gs, $vencId, $dados['motivo_encerramento'], $idSumula
-        );
-
-        $ok = $stmt->execute();
-        $stmt->close();
-        return $ok;
-    }
-
-    public function gravarEvento(array $evento): int {
-        $sql = "INSERT INTO campeonato_eventos_kumite (
-            id_luta, segundo_luta, fase, lado, tipo_evento, pontos_atribuidos, descricao, id_usuario_operador
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-
-        $stmt = $this->conexao->prepare($sql);
-        $idLuta = (int)$evento['id_luta'];
-        $seg = (int)$evento['segundo_luta'];
-        $pts = (float)$evento['pontos_atribuidos'];
-        $op = (int)$evento['id_usuario_operador'];
-
-        $stmt->bind_param("iisssdsi", $idLuta, $seg, $evento['fase'], $evento['lado'], $evento['tipo_evento'], $pts, $evento['descricao'], $op);
-        $stmt->execute();
-        $id = $stmt->insert_id;
+        $id = $conn->insert_id;
         $stmt->close();
         return $id;
     }
 
-    public function buscarEventos(int $idLuta): array {
-        $stmt = $this->conexao->prepare("SELECT * FROM campeonato_eventos_kumite WHERE id_luta = ? ORDER BY id_evento ASC");
+    public static function updateScore(int $idSumula, array $data): bool
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("
+            UPDATE campeonato_sumulas_kumite
+            SET tempo_decorrido_segundos = ?, pontos_aka = ?, pontos_shiro = ?,
+                wazaari_aka = ?, wazaari_shiro = ?, ippon_aka = ?, ippon_shiro = ?,
+                chui_aka = ?, chui_shiro = ?, shido_aka = ?, shido_shiro = ?,
+                hansoku_make_aka = ?, hansoku_make_shiro = ?, saidas_aka = ?, saidas_shiro = ?,
+                golden_score_ativo = ?, vencedor_id = ?, motivo_encerramento = ?
+            WHERE id_sumula = ?
+        ");
+        $stmt->bind_param(
+            "iddiiiiiiiiiiiiiisi",
+            $data['tempo_decorrido_segundos'],
+            $data['pontos_aka'],
+            $data['pontos_shiro'],
+            $data['wazaari_aka'],
+            $data['wazaari_shiro'],
+            $data['ippon_aka'],
+            $data['ippon_shiro'],
+            $data['chui_aka'],
+            $data['chui_shiro'],
+            $data['shido_aka'],
+            $data['shido_shiro'],
+            $data['hansoku_make_aka'],
+            $data['hansoku_make_shiro'],
+            $data['saidas_aka'],
+            $data['saidas_shiro'],
+            $data['golden_score_ativo'],
+            $data['vencedor_id'],
+            $data['motivo_encerramento'],
+            $idSumula
+        );
+        $res = $stmt->execute();
+        $stmt->close();
+        return $res;
+    }
+
+    public static function recordEvent(array $data): int
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("
+            INSERT INTO campeonato_eventos_luta (id_luta, segundo_luta, fase, lado, tipo_evento, pontos_atribuidos, descricao, id_usuario_operador)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stmt->bind_param(
+            "iisssdsi",
+            $data['id_luta'],
+            $data['segundo_luta'],
+            $data['fase'],
+            $data['lado'],
+            $data['tipo_evento'],
+            $data['pontos_atribuidos'],
+            $data['descricao'],
+            $data['id_usuario_operador']
+        );
+        $stmt->execute();
+        $id = $conn->insert_id;
+        $stmt->close();
+        return $id;
+    }
+
+    public static function getEvents(int $idLuta): array
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("SELECT * FROM campeonato_eventos_luta WHERE id_luta = ? ORDER BY id_evento DESC");
         $stmt->bind_param("i", $idLuta);
         $stmt->execute();
         $res = $stmt->get_result();
-        $lista = [];
-        while ($row = $res->fetch_assoc()) {
-            $lista[] = $row;
-        }
+        $events = $res->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
-        return $lista;
+        return $events;
     }
 
-    /**
-     * Motor de Regras Oficiais de Kumite Kenshydokan
-     */
-    public function avaliarRegrasKumite(array $sumula): array {
-        // A luta só termina antecipadamente quando um atleta soma 3 pontos.
-        if ((float)$sumula['pontos_aka'] >= 3.0) {
-            return [
-                'finalizada' => true,
-                'vencedor_lado' => 'aka',
-                'forma_vitoria' => 'ippon',
-                'motivo' => 'Waza-ari Awasete Ippon (Acúmulo de 6 Waza-ari / 3.0 pts)'
-            ];
-        }
-        if ((float)$sumula['pontos_shiro'] >= 3.0) {
-            return [
-                'finalizada' => true,
-                'vencedor_lado' => 'shiro',
-                'forma_vitoria' => 'ippon',
-                'motivo' => 'Waza-ari Awasete Ippon (Acúmulo de 6 Waza-ari / 3.0 pts)'
-            ];
-        }
-
-        // Golden Score só pode começar depois do tempo regulamentar.
-        if (!empty($sumula['golden_score_ativo'])) {
-            if ((float)$sumula['pontos_aka'] > (float)$sumula['pontos_shiro']) {
-                return [
-                    'finalizada' => true,
-                    'vencedor_lado' => 'aka',
-                    'forma_vitoria' => 'golden_score',
-                    'motivo' => 'Golden Score (Ponto de Ouro marcado)'
-                ];
-            }
-            if ((float)$sumula['pontos_shiro'] > (float)$sumula['pontos_aka']) {
-                return [
-                    'finalizada' => true,
-                    'vencedor_lado' => 'shiro',
-                    'forma_vitoria' => 'golden_score',
-                    'motivo' => 'Golden Score (Ponto de Ouro marcado)'
-                ];
-            }
-        }
-
-        return ['finalizada' => false];
+    public static function homologate(int $idSumula, int $userId): bool
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("UPDATE campeonato_sumulas_kumite SET homologado = 1, homologado_por = ?, data_homologacao = NOW() WHERE id_sumula = ?");
+        $stmt->bind_param("ii", $userId, $idSumula);
+        $res = $stmt->execute();
+        $stmt->close();
+        return $res;
     }
 }

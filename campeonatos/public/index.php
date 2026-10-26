@@ -7,22 +7,29 @@
 declare(strict_types=1);
 
 // Carrega o autoloader nativo em PHP puro
-require_once dirname(__DIR__) . '/app/autoload.php';
+require_once dirname(__DIR__) . '/autoload.php';
 
 use App\Core\Session;
 use App\Core\View;
 use App\Core\Router;
 use App\Core\Database;
+use App\Core\SchemaManager;
 
 // Configuração de ambiente e fuso horário
 Database::loadEnv(dirname(__DIR__) . '/.env');
 date_default_timezone_set('America/Cuiaba');
 
+// Garante que todas as tabelas do subdomínio existam antes de atender as rotas.
+SchemaManager::ensure(
+    Database::getConnection(),
+    dirname(__DIR__) . '/database/migrations/001_create_database_and_tables.sql'
+);
+
 // Inicia sessão segura
 Session::start();
 
 // Configura o diretório das Views
-View::setViewsPath(dirname(__DIR__) . '/app/Views');
+View::setViewsPath(dirname(__DIR__) . '/views');
 
 // ==============================================================================
 // REGISTRO DE ROTAS DO SISTEMA
@@ -36,6 +43,7 @@ Router::get('/logout', [App\Controllers\AuthController::class, 'logout']);
 // Dashboard e Início
 Router::get('/', [App\Controllers\DashboardController::class, 'index']);
 Router::get('/dashboard', [App\Controllers\DashboardController::class, 'index']);
+Router::get('/tutorial', [App\Controllers\TutorialController::class, 'index']);
 
 // Gestão de Campeonatos
 Router::get('/campeonatos', [App\Controllers\CampeonatoController::class, 'index']);
@@ -73,6 +81,7 @@ Router::get('/chaves/{id_categoria}/pdf', [App\Controllers\ChaveamentoController
 // Gestão de Tatames
 Router::get('/campeonatos/{id}/tatames', [App\Controllers\TatameController::class, 'index']);
 Router::post('/tatames/salvar', [App\Controllers\TatameController::class, 'store']);
+Router::post('/tatames/{id_tatame}/lutas/atribuir', [App\Controllers\TatameController::class, 'assignFight']);
 Router::get('/tatames/{id_tatame}/painel', [App\Controllers\TatameController::class, 'panel']);
 Router::get('/tatames/{id_tatame}/telao', [App\Controllers\TatameController::class, 'bigScreen']);
 

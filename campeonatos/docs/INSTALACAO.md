@@ -59,12 +59,16 @@ DB_PASS=senha_do_banco
 MAIN_DB_NAME=nome_do_banco_principal
 MAIN_DB_USER=usuario_do_banco_principal
 
-# Conta criada no primeiro acesso, somente se ainda não houver admin
+# Conta criada no primeiro acesso, somente se ainda não houver administrador
 ADMIN_EMAIL=admin@seu-dominio.com
 ADMIN_PASSWORD=defina-uma-senha-forte-com-12-caracteres
 ```
 
 O sistema usa a porta `3306` por padrão e compartilha host e senha entre os dois bancos. Se o provedor usar valores diferentes, adicione somente os ajustes necessários: `DB_PORT`, `MAIN_DB_HOST`, `MAIN_DB_PORT` e/ou `MAIN_DB_PASS`. `APP_NAME`, `APP_ENV` e `APP_URL` também são opcionais; os padrões da aplicação já correspondem ao ambiente de produção.
+
+Ao iniciar cada requisição, o subdomínio executa o esquema versionado em `database/migrations/001_create_database_and_tables.sql`, criando tabelas ausentes e completando as colunas `campeonato_categorias.status` e `campeonato_lutas.ordem_fila` quando faltarem. O usuário configurado em `DB_USER` precisa ter permissão para criar e alterar tabelas no banco de campeonatos. `CREATE TABLE IF NOT EXISTS` não substitui nem migra automaticamente outras colunas de tabelas antigas.
+
+Ao abrir a tela de login, o sistema verifica a conexão e, se ainda não houver administrador, cria um usando `ADMIN_EMAIL` e `ADMIN_PASSWORD`. A senha precisa ter pelo menos 12 caracteres. Opcionalmente, defina `ADMIN_NAME`; o padrão é `Administrador Kenshydokan`. O sistema não altera contas existentes. Para exibir mensagens técnicas durante o diagnóstico local, defina temporariamente `APP_DEBUG=true` no `.env`; mantenha `APP_DEBUG=false` em produção.
 
 ### Certificados no perfil do site principal
 
@@ -80,22 +84,22 @@ O site principal consulta o banco de campeonatos em modo de leitura e usa por pa
 1. No painel de controle da Hostinger, crie o subdomínio:
    - **Nome do Subdomínio**: `campeonatos`
    - **Domínio**: `kenshydokan.org.br`
-   - **Pasta Raiz (DocumentRoot)**: `public_html/site_kenshydokan_php_puro/campeonatos/public`
+   - **Pasta Raiz (DocumentRoot)**: `public_html/site_kenshydokan_php_puro/campeonatos`
 2. Certifique-se de que o certificado SSL (Let's Encrypt / Hostinger SSL) está emitido e ativo para `campeonatos.kenshydokan.org.br`.
 
 ### 4.2 Em Desenvolvimento Local (WAMP64)
 
 #### Opção A — Acesso Direto pela URL da Pasta
 Você pode acessar diretamente pelo navegador em:
-`http://localhost/site_kenshydokan_php_puro/campeonatos/public/`
+`http://localhost/site_kenshydokan_php_puro/campeonatos/`
 
 #### Opção B — Virtual Host Local (Recomendado)
 No arquivo `C:\wamp64\bin\apache\apacheX.X.X\conf\extra\httpd-vhosts.conf`:
 ```apache
 <VirtualHost *:80>
     ServerName campeonatos.kenshydokan.local
-    DocumentRoot "d:/WAMP64/www/site_kenshydokan_php_puro/campeonatos/public"
-    <Directory "d:/WAMP64/www/site_kenshydokan_php_puro/campeonatos/public">
+    DocumentRoot "d:/WAMP64/www/site_kenshydokan_php_puro/campeonatos"
+    <Directory "d:/WAMP64/www/site_kenshydokan_php_puro/campeonatos">
         Options Indexes FollowSymLinks
         AllowOverride All
         Require all granted
@@ -121,3 +125,10 @@ Certifique-se de que o servidor web possui permissão de leitura e escrita nas s
 ## 6. Primeiro Acesso Administrativo
 
 No primeiro acesso, depois de criar as tabelas, o sistema cria um usuário administrador se ainda não existir nenhum. Configure `ADMIN_EMAIL` e `ADMIN_PASSWORD` no `.env` antes de abrir o sistema. A senha deve ter pelo menos 12 caracteres; escolha uma senha forte e não a reutilize em outros serviços. Se já houver um administrador, o sistema não altera nem redefine a conta.
+
+## 7. Executar os testes de regras
+
+Na raiz do repositório, execute:
+```powershell
+php campeonatos\tests\run_tests.php
+```

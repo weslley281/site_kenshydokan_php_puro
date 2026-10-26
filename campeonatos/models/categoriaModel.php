@@ -1,116 +1,124 @@
 <?php
+namespace App\Models;
+
+use App\Core\Database;
+
 /**
- * Modelo de Categoria (campeonato_categorias)
- * Padrão IDÊNTICO ao site principal (models/categoriaModel.php)
+ * Model de Categorias do Campeonato
  */
+class CategoriaModel
+{
+    public static function byCampeonato(int $idCampeonato, ?string $modalidade = null): array
+    {
+        $conn = Database::getConnection();
 
-include_once __DIR__ . "/../db/conexao.php";
+        if ($modalidade) {
+            $stmt = $conn->prepare("
+                SELECT c.*,
+                       (SELECT COUNT(*) FROM campeonato_inscricoes WHERE id_categoria = c.id_categoria) AS total_inscritos,
+                       (SELECT COUNT(*) FROM campeonato_chaves WHERE id_categoria = c.id_categoria) AS chave_gerada
+                FROM campeonato_categorias c
+                WHERE c.id_campeonato = ? AND c.modalidade = ? AND c.status = 'ativa'
+                ORDER BY c.modalidade ASC, c.sexo ASC, c.idade_min ASC, c.peso_min ASC
+            ");
+            $stmt->bind_param("is", $idCampeonato, $modalidade);
+        } else {
+            $stmt = $conn->prepare("
+                SELECT c.*,
+                       (SELECT COUNT(*) FROM campeonato_inscricoes WHERE id_categoria = c.id_categoria) AS total_inscritos,
+                       (SELECT COUNT(*) FROM campeonato_chaves WHERE id_categoria = c.id_categoria) AS chave_gerada
+                FROM campeonato_categorias c
+                WHERE c.id_campeonato = ? AND c.status = 'ativa'
+                ORDER BY c.modalidade ASC, c.sexo ASC, c.idade_min ASC, c.peso_min ASC
+            ");
+            $stmt->bind_param("i", $idCampeonato);
+        }
 
-class Categoria {
-
-    private $conexao;
-
-    public function __construct() {
-        $c = new Conexao();
-        $this->conexao = $c->conectar();
-    }
-
-    public function buscarPorCampeonato(int $idCampeonato): array {
-        $lista = [];
-        $stmt = $this->conexao->prepare("SELECT * FROM campeonato_categorias WHERE id_campeonato = ? ORDER BY modalidade, sexo, idade_min, peso_min");
-        $stmt->bind_param("i", $idCampeonato);
         $stmt->execute();
         $res = $stmt->get_result();
-        while ($row = $res->fetch_assoc()) {
-            $lista[] = $row;
-        }
+        $cats = $res->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
-        return $lista;
+        return $cats;
     }
 
-    public function buscarPorId($id): ?array {
-        $id = (int)$id;
-        $stmt = $this->conexao->prepare("SELECT * FROM campeonato_categorias WHERE id_categoria = ?");
+    public static function find(int $id): ?array
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("SELECT * FROM campeonato_categorias WHERE id_categoria = ? LIMIT 1");
         $stmt->bind_param("i", $id);
         $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
+        $res = $stmt->get_result();
+        $cat = $res->fetch_assoc();
         $stmt->close();
-        return $row ?: null;
+        return $cat ?: null;
     }
 
-    public function criarCategoria(array $dados): int {
-        $sql = "INSERT INTO campeonato_categorias (
-            id_campeonato, nome, modalidade, sexo, idade_min, idade_max,
-            peso_min, peso_max, tolerancia_peso_kg, duracao_luta_segundos,
-            tipo_chaveamento, exige_pesagem
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-        $stmt = $this->conexao->prepare($sql);
-        $idCamp = (int)$dados['id_campeonato'];
-        $duracao = isset($dados['duracao_luta_segundos']) ? (int)$dados['duracao_luta_segundos'] : 180;
-        $tipoChave = $dados['tipo_chaveamento'] ?? 'eliminatoria_simples';
-        $exigePesagem = isset($dados['exige_pesagem']) ? (int)$dados['exige_pesagem'] : 1;
-
+    public static function create(array $data): int
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("
+            INSERT INTO campeonato_categorias (id_campeonato, modalidade, nome, sexo, idade_min, idade_max, peso_min, peso_max, graduacao_inicio_id, graduacao_fim_id, nivel_competitivo, exige_pesagem)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
         $stmt->bind_param(
-            "isssiiddsisi",
-            $idCamp,
-            $dados['nome'],
-            $dados['modalidade'],
-            $dados['sexo'],
-            $dados['idade_min'],
-            $dados['idade_max'],
-            $dados['peso_min'],
-            $dados['peso_max'],
-            $dados['tolerancia_peso_kg'],
-            $duracao,
-            $tipoChave,
-            $exigePesagem
+            "isssiiddissi",
+            $data['id_campeonato'],
+            $data['modalidade'],
+            $data['nome'],
+            $data['sexo'],
+            $data['idade_min'],
+            $data['idade_max'],
+            $data['peso_min'],
+            $data['peso_max'],
+            $data['graduacao_inicio_id'],
+            $data['graduacao_fim_id'],
+            $data['nivel_competitivo'],
+            $data['exige_pesagem']
         );
-
         $stmt->execute();
-        $id = $stmt->insert_id;
+        $id = $conn->insert_id;
         $stmt->close();
         return $id;
     }
 
-    public function editarCategoria(int $id, array $dados): bool {
-        $sql = "UPDATE campeonato_categorias SET 
-            nome = ?, modalidade = ?, sexo = ?, idade_min = ?, idade_max = ?,
-            peso_min = ?, peso_max = ?, tolerancia_peso_kg = ?, duracao_luta_segundos = ?,
-            tipo_chaveamento = ?, exige_pesagem = ?
-            WHERE id_categoria = ?";
-
-        $stmt = $this->conexao->prepare($sql);
-        $duracao = isset($dados['duracao_luta_segundos']) ? (int)$dados['duracao_luta_segundos'] : 180;
-        $tipoChave = $dados['tipo_chaveamento'] ?? 'eliminatoria_simples';
-        $exigePesagem = isset($dados['exige_pesagem']) ? (int)$dados['exige_pesagem'] : 1;
-
-        $stmt->bind_param(
-            "sssiddsisi",
-            $dados['nome'],
-            $dados['modalidade'],
-            $dados['sexo'],
-            $dados['idade_min'],
-            $dados['idade_max'],
-            $dados['peso_min'],
-            $dados['peso_max'],
-            $dados['tolerancia_peso_kg'],
-            $duracao,
-            $tipoChave,
-            $exigePesagem,
-            $id
-        );
-
-        $ok = $stmt->execute();
+    public static function delete(int $id): bool
+    {
+        $conn = Database::getConnection();
+        $stmt = $conn->prepare("DELETE FROM campeonato_categorias WHERE id_categoria = ?");
+        $stmt->bind_param("i", $id);
+        $res = $stmt->execute();
         $stmt->close();
-        return $ok;
+        return $res;
     }
 
-    public function excluirCategoria(int $id): bool {
-        $stmt = $this->conexao->prepare("DELETE FROM campeonato_categorias WHERE id_categoria = ?");
-        $stmt->bind_param("i", $id);
-        $ok = $stmt->execute();
-        $stmt->close();
-        return $ok;
+    public static function createDefaultTemplate(int $idCampeonato): void
+    {
+        $defaults = [
+            ['modalidade' => 'kumite', 'nome' => 'Kumite Infantil Misto (< 14 anos)', 'sexo' => 'misto', 'idade_min' => 6, 'idade_max' => 13, 'peso_min' => null, 'peso_max' => 50.00, 'grad_ini' => 2, 'grad_fim' => 9, 'nivel' => 'Base', 'pesagem' => 1],
+            ['modalidade' => 'kumite', 'nome' => 'Kumite Adulto Masculino Leve (-70kg)', 'sexo' => 'M', 'idade_min' => 18, 'idade_max' => 35, 'peso_min' => 50.00, 'peso_max' => 70.00, 'grad_ini' => 2, 'grad_fim' => 20, 'nivel' => 'Geral', 'pesagem' => 1],
+            ['modalidade' => 'kumite', 'nome' => 'Kumite Adulto Masculino Médio (-80kg)', 'sexo' => 'M', 'idade_min' => 18, 'idade_max' => 35, 'peso_min' => 70.01, 'peso_max' => 80.00, 'grad_ini' => 2, 'grad_fim' => 20, 'nivel' => 'Geral', 'pesagem' => 1],
+            ['modalidade' => 'kumite', 'nome' => 'Kumite Adulto Masculino Pesado (+80kg)', 'sexo' => 'M', 'idade_min' => 18, 'idade_max' => 35, 'peso_min' => 80.01, 'peso_max' => 140.00, 'grad_ini' => 2, 'grad_fim' => 20, 'nivel' => 'Geral', 'pesagem' => 1],
+            ['modalidade' => 'kumite', 'nome' => 'Kumite Adulto Feminino Geral', 'sexo' => 'F', 'idade_min' => 18, 'idade_max' => 45, 'peso_min' => null, 'peso_max' => null, 'grad_ini' => 2, 'grad_fim' => 20, 'nivel' => 'Geral', 'pesagem' => 1],
+            ['modalidade' => 'kata', 'nome' => 'Kata Infantil Misto (< 14 anos)', 'sexo' => 'misto', 'idade_min' => 6, 'idade_max' => 13, 'peso_min' => null, 'peso_max' => null, 'grad_ini' => 2, 'grad_fim' => 10, 'nivel' => 'Base', 'pesagem' => 0],
+            ['modalidade' => 'kata', 'nome' => 'Kata Adulto Geral (>= 14 anos)', 'sexo' => 'misto', 'idade_min' => 14, 'idade_max' => 99, 'peso_min' => null, 'peso_max' => null, 'grad_ini' => 2, 'grad_fim' => 20, 'nivel' => 'Geral', 'pesagem' => 0],
+            ['modalidade' => 'tameshiwari', 'nome' => 'Tameshiwari Adulto Masculino Geral', 'sexo' => 'M', 'idade_min' => 18, 'idade_max' => 99, 'peso_min' => null, 'peso_max' => null, 'grad_ini' => 6, 'grad_fim' => 20, 'nivel' => 'Avançado', 'pesagem' => 0],
+        ];
+
+        foreach ($defaults as $d) {
+            self::create([
+                'id_campeonato' => $idCampeonato,
+                'modalidade' => $d['modalidade'],
+                'nome' => $d['nome'],
+                'sexo' => $d['sexo'],
+                'idade_min' => $d['idade_min'],
+                'idade_max' => $d['idade_max'],
+                'peso_min' => $d['peso_min'],
+                'peso_max' => $d['peso_max'],
+                'graduacao_inicio_id' => $d['grad_ini'],
+                'graduacao_fim_id' => $d['grad_fim'],
+                'nivel_competitivo' => $d['nivel'],
+                'exige_pesagem' => $d['pesagem']
+            ]);
+        }
     }
 }
