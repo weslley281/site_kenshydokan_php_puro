@@ -1,198 +1,200 @@
 <?php
-namespace App\Controllers;
-
-use App\Core\Controller;
-use App\Core\Session;
-use App\Models\CampeonatoModel;
-use App\Models\CategoriaModel;
-use App\Models\InscricaoModel;
-use App\Models\ChaveModel;
-use App\Models\LutaModel;
-use App\Services\ChaveamentoService;
-use App\Services\PdfService;
-use App\Models\AuditoriaModel;
-
 /**
- * Controlador de Sorteio e Visualização de Chaves
+ * Controlador de Sorteio e Geração de Chaves
+ * Padrão IDÊNTICO ao site principal (controllers/chaveamentoController.php)
  */
-class ChaveamentoController extends Controller
-{
-    public function index(string $id): void
-    {
-        $this->requireAuth();
-        $id = (int)$id;
-        $campeonato = CampeonatoModel::find($id);
 
-        if (!$campeonato) {
-            Session::flash('error', 'Campeonato não encontrado.');
-            $this->redirect('/campeonatos');
-        }
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-        $categorias = CategoriaModel::byCampeonato($id);
+include_once __DIR__ . "/../models/chaveModel.php";
+include_once __DIR__ . "/../models/lutaModel.php";
+include_once __DIR__ . "/../models/categoriaModel.php";
+include_once __DIR__ . "/../models/inscricaoModel.php";
+include_once __DIR__ . "/../models/auditoriaModel.php";
+include_once __DIR__ . "/alertHelper.php";
 
-        $this->render('chaveamento/index', [
-            'title' => 'Chaveamento | ' . $campeonato['titulo'],
-            'campeonato' => $campeonato,
-            'categorias' => $categorias
-        ]);
-    }
+if (!isset($_SESSION["id_usuario"])) {
+    exibirMensagemEredirecionar("Acesso restrito.", "../views/login.php");
+}
 
-    public function generateBracket(string $idCategoria): void
-    {
-        $this->requireAdmin();
-        $this->validateCsrf();
-        $idCategoria = (int)$idCategoria;
+include_once __DIR__ . "/csrfHelper.php";
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    csrfExigir('../views/inicio.php');
+    exigirPerfil([]);
+    $tipo = $_POST["tipo"] ?? "";
+    $idCategoria = (int)($_POST["id_categoria"] ?? 0);
 
-        $categoria = CategoriaModel::find($idCategoria);
+    if ($tipo === "gerar_chave") {
+        $categoriaModel = new Categoria();
+        $inscricaoModel = new Inscricao();
+        $chaveModel = new Chave();
+        $lutaModel = new Luta();
+
+        $categoria = $categoriaModel->buscarPorId($idCategoria);
         if (!$categoria) {
-            Session::flash('error', 'Categoria não encontrada.');
-            $this->redirect('/campeonatos');
+            exibirMensagemEredirecionar("Categoria não encontrada.", "../views/campeonatos.php");
         }
 
         $idCampeonato = (int)$categoria['id_campeonato'];
 
-        // Filtra apenas atletas APROVADOS (na pesagem e elegibilidade)
-        $todasInscricoes = InscricaoModel::byCampeonato($idCampeonato, $idCategoria);
-        $atletasAptos = array_filter($todasInscricoes, fn($i) => $i['status_elegibilidade'] === 'aprovada');
-        $atletasAptos = array_values($atletasAptos);
+        // Filtra apenas atletas com status 'aprovada'
+        $inscricoes = $inscricaoModel->buscarPorCampeonato($idCampeonato, $idCategoria);
+        $atletasAptos = array_values(array_filter($inscricoes, fn($i) => $i['status_elegibilidade'] === 'aprovada'));
 
         if (count($atletasAptos) < 2) {
-            Session::flash('error', 'São necessários no mínimo 2 atletas aprovados na categoria para realizar o sorteio.');
-            $this->redirect("/chaves/{$idCategoria}/visualizar");
+            exibirMensagemEredirecionar("São necessários no mínimo 2 atletas aprovados na pesagem para realizar o sorteio.", "../views/ver_chave.php?id=" . $idCategoria);
         }
 
-        $conn = \App\Core\Database::getConnection();
-        $transactionStarted = false;
-        try {
-            $conn->begin_transaction();
-            $transactionStarted = true;
+        $totalAtletas = count($atletasAptos);
 
-            // Executa algoritmo de sorteio eliminatório
-            $resultado = ChaveamentoService::generateBracket($atletasAptos);
+        // Calcula potência de 2 mais próxima
+        $bracketSize = 2;
+        while ($bracketSize < $totalAtletas) {
+            $bracketSize *= 2;
+        }
 
-            // Remove chave antiga se houver
-            ChaveModel::deleteByCategoria($idCategoria);
+        $totalByes = $bracketSize - $totalAtletas;
+        $totalRodadas = (int)log($bracketSize, 2);
 
-            // Salva registro da Chave
-            $idChave = ChaveModel::saveBracket(
-                $idCampeonato,
-                $idCategoria,
-                'eliminatoria_simples',
-                $resultado['total_atletas'],
-                $resultado['total_rodadas'],
-                json_encode($resultado['arvore'], JSON_UNESCAPED_UNICODE)
-            );
+        // Agrupamento por Dojo para evitar confrontos diretos na R1
+        $porDojo = [];
+        foreach ($atletasAptos as $atleta) {
+            $dojo = $atleta['dojo_snapshot'] ?: 'Independente';
+            $porDojo[$dojo][] = $atleta;
+        }
 
-            // Salva as lutas geradas
-            $lutaIdsMap = [];
-            foreach ($resultado['lista_lutas'] as $luta) {
-                $idLuta = LutaModel::create([
+        // Distribuição alternada
+        $listaOrdenada = [];
+        $continua = true;
+        while ($continua) {
+            $continua = false;
+            foreach ($porDojo as $dojo => &$membros) {
+                if (!empty($membros)) {
+                    $listaOrdenada[] = array_shift($membros);
+                    $continua = true;
+                }
+            }
+        }
+
+        // Preenche slots da primeira rodada intercalando Byes
+        $slots = [];
+        $byesRestantes = $totalByes;
+        for ($s = 0; $s < $bracketSize; $s++) {
+            if ($s % 2 !== 0 && $byesRestantes > 0) {
+                $slots[] = null; // Bye no canto branco (SHIRO)
+                $byesRestantes--;
+            } else {
+                $slots[] = array_shift($listaOrdenada) ?: null;
+            }
+        }
+
+        // Remove chave anterior se existir
+        $chaveModel->excluirPorCategoria($idCategoria);
+
+        // Salva a chave
+        $idChave = $chaveModel->salvarChave(
+            $idCampeonato,
+            $idCategoria,
+            'eliminatoria_simples',
+            $totalAtletas,
+            $totalRodadas,
+            json_encode(['bracket_size' => $bracketSize, 'byes' => $totalByes], JSON_UNESCAPED_UNICODE)
+        );
+
+        // Gera as lutas da primeira rodada e calcula as rodadas subsequentes
+        $numeroLuta = 1;
+        $lutasPorRodada = [];
+        $totalLutasR1 = $bracketSize / 2;
+
+        for ($i = 0; $i < $totalLutasR1; $i++) {
+            $aka = $slots[$i * 2] ?? null;
+            $shiro = $slots[$i * 2 + 1] ?? null;
+
+            $status = ($aka && $shiro) ? 'pendente' : 'concluida';
+            $vencedorId = null;
+            $formaVitoria = null;
+
+            // Se um dos lados for Bye, o outro avança por WO automaticamente
+            if ($aka && !$shiro) {
+                $vencedorId = (int)$aka['id_inscricao'];
+                $formaVitoria = 'wo';
+            } elseif (!$aka && $shiro) {
+                $vencedorId = (int)$shiro['id_inscricao'];
+                $formaVitoria = 'wo';
+            }
+
+            $idLuta = $lutaModel->criarLuta([
+                'id_chave' => $idChave,
+                'id_campeonato' => $idCampeonato,
+                'id_categoria' => $idCategoria,
+                'id_tatame' => null,
+                'numero_luta' => $numeroLuta++,
+                'rodada' => 1,
+                'posicao_na_chave' => $i + 1,
+                'id_inscricao_aka' => $aka ? (int)$aka['id_inscricao'] : null,
+                'id_inscricao_shiro' => $shiro ? (int)$shiro['id_inscricao'] : null,
+                'status' => $status,
+                'proxima_luta_id' => null
+            ]);
+
+            if ($vencedorId) {
+                $lutaModel->definirVencedor($idLuta, $vencedorId, $formaVitoria);
+            }
+
+            $lutasPorRodada[1][$i + 1] = $idLuta;
+        }
+
+        // Gera as lutas das rodadas seguintes (Quartas, Semis, Final)
+        for ($r = 2; $r <= $totalRodadas; $r++) {
+            $totalLutasR = $bracketSize / pow(2, $r);
+            for ($j = 0; $j < $totalLutasR; $j++) {
+                $idLuta = $lutaModel->criarLuta([
                     'id_chave' => $idChave,
                     'id_campeonato' => $idCampeonato,
                     'id_categoria' => $idCategoria,
                     'id_tatame' => null,
-                    'numero_luta' => $luta['numero_luta'],
-                    'rodada' => $luta['rodada'],
-                    'posicao_na_chave' => $luta['posicao_na_chave'],
-                    'id_inscricao_aka' => $luta['id_inscricao_aka'],
-                    'id_inscricao_shiro' => $luta['id_inscricao_shiro'],
-                    'status' => $luta['status'],
+                    'numero_luta' => $numeroLuta++,
+                    'rodada' => $r,
+                    'posicao_na_chave' => $j + 1,
+                    'id_inscricao_aka' => null,
+                    'id_inscricao_shiro' => null,
+                    'status' => 'pendente',
                     'proxima_luta_id' => null
                 ]);
+                $lutasPorRodada[$r][$j + 1] = $idLuta;
 
-                // Se teve vencedor por Bye, registra o avanço
-                if ($luta['id_vencedor']) {
-                    LutaModel::setWinner($idLuta, $luta['id_vencedor'], 'wo');
+                // Conecta a rodada anterior a esta nova luta
+                $posAnteriorAka = ($j * 2) + 1;
+                $posAnteriorShiro = ($j * 2) + 2;
+
+                if (isset($lutasPorRodada[$r - 1][$posAnteriorAka])) {
+                    $idLutaAntAka = $lutasPorRodada[$r - 1][$posAnteriorAka];
+                    $db = (new Conexao())->conectar();
+                    $stmtUp = $db->prepare("UPDATE campeonato_lutas SET proxima_luta_id = ? WHERE id_luta = ?");
+                    $stmtUp->bind_param("ii", $idLuta, $idLutaAntAka);
+                    $stmtUp->execute();
+                    $stmtUp->close();
                 }
 
-                $lutaIdsMap[$luta['rodada'] . '_' . $luta['posicao_na_chave']] = $idLuta;
-            }
-
-            // Atualiza os ponteiros de proxima_luta_id
-            foreach ($resultado['lista_lutas'] as $luta) {
-                if ($luta['rodada'] < $resultado['total_rodadas']) {
-                    $proxKey = ($luta['rodada'] + 1) . '_' . $luta['proxima_posicao'];
-                    if (isset($lutaIdsMap[$proxKey])) {
-                        $currentId = $lutaIdsMap[$luta['rodada'] . '_' . $luta['posicao_na_chave']];
-                        $proxId = $lutaIdsMap[$proxKey];
-                        $stmtU = $conn->prepare("UPDATE campeonato_lutas SET proxima_luta_id = ? WHERE id_luta = ?");
-                        $stmtU->bind_param("ii", $proxId, $currentId);
-                        $stmtU->execute();
-                        $stmtU->close();
-                    }
+                if (isset($lutasPorRodada[$r - 1][$posAnteriorShiro])) {
+                    $idLutaAntShiro = $lutasPorRodada[$r - 1][$posAnteriorShiro];
+                    $db = (new Conexao())->conectar();
+                    $stmtUp = $db->prepare("UPDATE campeonato_lutas SET proxima_luta_id = ? WHERE id_luta = ?");
+                    $stmtUp->bind_param("ii", $idLuta, $idLutaAntShiro);
+                    $stmtUp->execute();
+                    $stmtUp->close();
                 }
             }
-
-            AuditoriaModel::log('SORTEIO_CHAVE', 'campeonato_chaves', $idChave, null, [
-                'total_atletas' => $resultado['total_atletas'],
-                'byes' => $resultado['total_byes']
-            ], null, $idCampeonato);
-
-            $conn->commit();
-            $transactionStarted = false;
-            Session::flash('success', "Chaveamento gerado com sucesso! ({$resultado['total_atletas']} atletas, {$resultado['total_byes']} Byes).");
-        } catch (\Exception $e) {
-            if ($transactionStarted) {
-                $conn->rollback();
-            }
-            Session::flash('error', 'Erro ao gerar chaveamento: ' . $e->getMessage());
         }
 
-        $this->redirect("/chaves/{$idCategoria}/visualizar");
-    }
+        Auditoria::log("SORTEIO_CHAVE", "campeonato_chaves", $idChave, null, [
+            'atletas' => $totalAtletas,
+            'byes' => $totalByes,
+            'rodadas' => $totalRodadas
+        ], null, $idCampeonato);
 
-    public function viewBracket(string $idCategoria): void
-    {
-        $this->requireAuth();
-        $idCategoria = (int)$idCategoria;
-
-        $categoria = CategoriaModel::find($idCategoria);
-        if (!$categoria) {
-            Session::flash('error', 'Categoria não encontrada.');
-            $this->redirect('/campeonatos');
-        }
-
-        $campeonato = CampeonatoModel::find((int)$categoria['id_campeonato']);
-        $chave = ChaveModel::byCategoria($idCategoria);
-        $lutas = $chave ? LutaModel::byChave((int)$chave['id_chave']) : [];
-        $inscricoes = InscricaoModel::byCampeonato((int)$campeonato['id_campeonato'], $idCategoria);
-
-        // Agrupa lutas por rodada
-        $lutasPorRodada = [];
-        foreach ($lutas as $l) {
-            $lutasPorRodada[$l['rodada']][] = $l;
-        }
-
-        $this->render('chaveamento/view', [
-            'title' => 'Chave: ' . $categoria['nome'] . ' | ' . $campeonato['titulo'],
-            'campeonato' => $campeonato,
-            'categoria' => $categoria,
-            'chave' => $chave,
-            'lutasPorRodada' => $lutasPorRodada,
-            'inscricoes' => $inscricoes
-        ]);
-    }
-
-    public function exportPdf(string $idCategoria): void
-    {
-        $this->requireAuth();
-        $idCategoria = (int)$idCategoria;
-
-        $categoria = CategoriaModel::find($idCategoria);
-        $campeonato = CampeonatoModel::find((int)$categoria['id_campeonato']);
-        $chave = ChaveModel::byCategoria($idCategoria);
-
-        if (!$chave) {
-            Session::flash('error', 'Chaveamento ainda não foi gerado para esta categoria.');
-            $this->redirect("/chaves/{$idCategoria}/visualizar");
-        }
-
-        $lutas = LutaModel::byChave((int)$chave['id_chave']);
-        $pdfOutput = PdfService::generateBracketPdf($categoria, $lutas, $campeonato['titulo']);
-
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="chave_' . $idCategoria . '.pdf"');
-        echo $pdfOutput;
-        exit;
+        exibirMensagemEredirecionar("Chaveamento oficial gerado com sucesso! ({$totalAtletas} atletas, {$totalByes} Byes)", "../views/ver_chave.php?id=" . $idCategoria);
     }
 }

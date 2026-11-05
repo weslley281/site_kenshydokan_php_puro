@@ -13,7 +13,7 @@
     --bg-surface: #1e293b;
     --bg-surface-elevated: #334155;
     --text-main: #f8fafc;
-    --text-muted: #e2e8f0;
+    --text-muted: #94a3b8;
     --border-color: rgba(255, 255, 255, 0.08);
     --aka-red: #ef4444;
     --shiro-white: #f8fafc;
@@ -234,13 +234,6 @@ table.dataTable tbody tr:hover td {
     background-color: var(--primary-color) !important;
 }
 
-.select2-container--default .select2-search--dropdown .select2-search__field {
-    background-color: var(--bg-surface-elevated);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    color: var(--text-main);
-}
-
 /* RODAPÉ */
 footer {
     margin-top: auto;
@@ -248,90 +241,4 @@ footer {
     padding: 1.5rem 0;
     color: var(--text-muted);
     font-size: 0.85rem;
-}
-
-.tutorial-help-float {
-    position: fixed;
-    right: 1.25rem;
-    bottom: 1.25rem;
-    z-index: 1050;
-    display: inline-flex;
-    width: 3rem;
-    height: 3rem;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 50%;
-    background: #b02a37;
-    color: #fff;
-    font-size: 1.5rem;
-    text-decoration: none;
-    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.35);
-}
-
-.tutorial-help-float:hover,
-.tutorial-help-float:focus {
-    background: #8f1f2a;
-    color: #fff;
-}
-
-/* Improve readability for Bootstrap defaults on the dark interface. */
-body .text-muted,
-body .text-secondary,
-body .text-body-secondary,
-body .text-black-50,
-body .form-text,
-.dataTables_wrapper .dataTables_length,
-.dataTables_wrapper .dataTables_filter,
-.dataTables_wrapper .dataTables_info,
-.dataTables_wrapper .dataTables_paginate {
-    color: #e2e8f0 !important;
-}
-
-body .text-dark:not(.badge):not(.btn) {
-    color: #f8fafc !important;
-}
-
-.table-light,
-.table-light > :not(caption) > * > * {
-    color: #f8fafc;
-    background-color: var(--bg-surface-elevated);
-    border-color: var(--border-color);
-}
-
-.form-label,
-label {
-    color: #e2e8f0;
-}
-
-.card-kenshy,
-table.dataTable tbody td {
-    color: var(--text-main);
-}
-
-.form-control::placeholder,
-textarea::placeholder {
-    color: #e2e8f0;
-    opacity: 1;
-}
-
-.form-control:disabled,
-.form-select:disabled {
-    color: #e2e8f0;
-    opacity: 0.8;
-}
-
-body .card:not(.bg-primary):not(.bg-secondary):not(.bg-success):not(.bg-danger):not(.bg-warning):not(.bg-info):not(.bg-dark) {
-    background-color: var(--bg-surface);
-    color: var(--text-main);
-    border-color: var(--border-color);
-}
-
-body .card-header.bg-white,
-body .card-header.bg-light,
-body .card-footer.bg-white,
-body .card-footer.bg-light {
-    background-color: var(--bg-surface-elevated) !important;
-    color: var(--text-main);
-    border-color: var(--border-color) !important;
 }

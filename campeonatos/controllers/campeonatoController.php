@@ -1,174 +1,134 @@
 <?php
-namespace App\Controllers;
-
-use App\Core\Controller;
-use App\Core\Session;
-use App\Models\CampeonatoModel;
-use App\Models\CategoriaModel;
-use App\Models\InscricaoModel;
-use App\Models\TatameModel;
-use App\Models\AuditoriaModel;
-
 /**
- * Controlador de Gestão de Campeonatos
+ * Controlador de Campeonatos
+ * Padrão IDÊNTICO ao site principal (controllers/campeonatoController.php)
  */
-class CampeonatoController extends Controller
-{
-    public function index(): void
-    {
-        $this->requireAuth();
-        $campeonatos = CampeonatoModel::all();
-        $this->render('campeonatos/index', [
-            'title' => 'Gestão de Campeonatos | Kenshydokan',
-            'campeonatos' => $campeonatos
-        ]);
-    }
 
-    public function create(): void
-    {
-        $this->requireAdmin();
-        $this->render('campeonatos/form', [
-            'title' => 'Novo Campeonato | Kenshydokan',
-            'campeonato' => null
-        ]);
-    }
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-    public function store(): void
-    {
-        $this->requireAdmin();
-        $this->validateCsrf();
+include_once __DIR__ . "/../models/campeonatoModel.php";
+include_once __DIR__ . "/../models/auditoriaModel.php";
+include_once __DIR__ . "/alertHelper.php";
 
-        $titulo = trim($this->post('titulo', ''));
-        $dataInicio = $this->post('data_inicio', '');
-        $dataFim = $this->post('data_fim', '');
-        $dataRef = $this->post('data_referencia_idade', '') ?: $dataInicio;
+if (!isset($_SESSION["id_usuario"])) {
+    exibirMensagemEredirecionar("Acesso restrito. Faça login para continuar.", "../views/login.php");
+}
 
-        if (empty($titulo) || empty($dataInicio) || empty($dataFim)) {
-            Session::flash('error', 'Preencha os campos obrigatórios (Título, Data Início e Fim).');
-            $this->redirect('/campeonatos/novo');
-        }
+include_once __DIR__ . "/csrfHelper.php";
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    csrfExigir('../views/inicio.php');
+    exigirPerfil([]);
+    $campeonatoModel = new Campeonato();
+    $tipo = $_POST["tipo"] ?? "";
 
-        $modalidades = $this->post('modalidades', []);
-        $modalidadesStr = !empty($modalidades) ? implode(',', $modalidades) : 'kumite,kata,tameshiwari';
-
-        $id = CampeonatoModel::create([
-            'titulo' => $titulo,
-            'edicao' => $this->post('edicao', ''),
-            'ano' => (int)date('Y', strtotime($dataInicio)),
-            'local' => $this->post('local', ''),
-            'cidade' => $this->post('cidade', ''),
-            'estado' => $this->post('estado', ''),
-            'data_inicio' => $dataInicio,
-            'data_fim' => $dataFim,
-            'data_referencia_idade' => $dataRef,
-            'organizador' => $this->post('organizador', 'Instituto Kenshydokan'),
-            'status' => 'planejamento',
-            'modalidades_habilitadas' => $modalidadesStr
-        ]);
-
-        AuditoriaModel::log('CRIAR_CAMPEONATO', 'campeonatos', $id, null, ['titulo' => $titulo], null, $id);
-        Session::flash('success', "Campeonato '{$titulo}' cadastrado com sucesso!");
-        $this->redirect("/campeonatos/{$id}");
-    }
-
-    public function show(string $id): void
-    {
-        $this->requireAuth();
-        $id = (int)$id;
-        $campeonato = CampeonatoModel::find($id);
-
-        if (!$campeonato) {
-            Session::flash('error', 'Campeonato não encontrado.');
-            $this->redirect('/campeonatos');
-        }
-
-        $categorias = CategoriaModel::byCampeonato($id);
-        $inscricoes = InscricaoModel::byCampeonato($id);
-        $tatames = TatameModel::byCampeonato($id);
-
-        $this->render('campeonatos/show', [
-            'title' => $campeonato['titulo'] . ' | Detalhes',
-            'campeonato' => $campeonato,
-            'categorias' => $categorias,
-            'inscricoes' => $inscricoes,
-            'tatames' => $tatames
-        ]);
-    }
-
-    public function edit(string $id): void
-    {
-        $this->requireAdmin();
-        $id = (int)$id;
-        $campeonato = CampeonatoModel::find($id);
-
-        if (!$campeonato) {
-            Session::flash('error', 'Campeonato não encontrado.');
-            $this->redirect('/campeonatos');
-        }
-
-        $this->render('campeonatos/form', [
-            'title' => 'Editar Campeonato | ' . $campeonato['titulo'],
-            'campeonato' => $campeonato
-        ]);
-    }
-
-    public function update(string $id): void
-    {
-        $this->requireAdmin();
-        $this->validateCsrf();
-        $id = (int)$id;
-
-        $campeonato = CampeonatoModel::find($id);
-        if (!$campeonato) {
-            Session::flash('error', 'Campeonato não encontrado.');
-            $this->redirect('/campeonatos');
-        }
-
-        $modalidades = $this->post('modalidades', []);
-        $modalidadesStr = !empty($modalidades) ? implode(',', $modalidades) : 'kumite,kata,tameshiwari';
-
-        $data = [
-            'titulo' => trim($this->post('titulo', '')),
-            'edicao' => $this->post('edicao', ''),
-            'ano' => (int)date('Y', strtotime($this->post('data_inicio', ''))),
-            'local' => $this->post('local', ''),
-            'cidade' => $this->post('cidade', ''),
-            'estado' => $this->post('estado', ''),
-            'data_inicio' => $this->post('data_inicio', ''),
-            'data_fim' => $this->post('data_fim', ''),
-            'data_referencia_idade' => $this->post('data_referencia_idade', '') ?: $this->post('data_inicio', ''),
-            'organizador' => $this->post('organizador', ''),
-            'modalidades_habilitadas' => $modalidadesStr
+    if ($tipo === "criar_campeonato") {
+        $dados = [
+            'titulo' => trim($_POST['titulo'] ?? ''),
+            'subtitulo' => trim($_POST['subtitulo'] ?? ''),
+            'descricao' => trim($_POST['descricao'] ?? ''),
+            'edicao' => trim($_POST['edicao'] ?? ''),
+            'ano' => (int)($_POST['ano'] ?? date('Y')),
+            'data_inicio' => $_POST['data_inicio'] ?? date('Y-m-d'),
+            'data_fim' => $_POST['data_fim'] ?? date('Y-m-d'),
+            'data_pesagem' => !empty($_POST['data_pesagem']) ? $_POST['data_pesagem'] : null,
+            'data_referencia_idade' => !empty($_POST['data_referencia_idade']) ? $_POST['data_referencia_idade'] : ($_POST['data_inicio'] ?? date('Y-m-d')),
+            'local_nome' => trim($_POST['local_nome'] ?? ''),
+            'local_endereco' => trim($_POST['local_endereco'] ?? ''),
+            'cidade' => trim($_POST['cidade'] ?? ''),
+            'estado' => strtoupper(trim($_POST['estado'] ?? 'SP')),
+            'status' => $_POST['status'] ?? 'rascunho',
+            'limite_atletas' => !empty($_POST['limite_atletas']) ? (int)$_POST['limite_atletas'] : null
         ];
 
-        CampeonatoModel::update($id, $data);
-        AuditoriaModel::log('EDITAR_CAMPEONATO', 'campeonatos', $id, $campeonato, $data, null, $id);
-
-        Session::flash('success', 'Campeonato atualizado com sucesso!');
-        $this->redirect("/campeonatos/{$id}");
-    }
-
-    public function changeStatus(string $id): void
-    {
-        $this->requireAdmin();
-        $this->validateCsrf();
-        $id = (int)$id;
-
-        $novoStatus = $this->post('status', '');
-        $statusValidos = ['planejamento', 'inscricoes_abertas', 'inscricoes_encerradas', 'conferencia_pesagem', 'chaveamento', 'em_andamento', 'encerrado', 'arquivado'];
-
-        if (!in_array($novoStatus, $statusValidos)) {
-            Session::flash('error', 'Status inválido.');
-            $this->redirect("/campeonatos/{$id}");
+        if (empty($dados['titulo']) || empty($dados['local_nome'])) {
+            exibirMensagemEredirecionar("Informe o título e o local do campeonato.", "../views/criar_campeonato.php");
         }
 
-        $campeonato = CampeonatoModel::find($id);
-        $statusAntigo = $campeonato['status'];
+        $id = $campeonatoModel->criarCampeonato($dados);
+        if ($id > 0) {
+            Auditoria::log("CRIAR_CAMPEONATO", "campeonato_eventos", $id, null, $dados, null, $id);
+            exibirMensagemEredirecionar("Campeonato criado com sucesso!", "../views/detalhes_campeonato.php?id=" . $id);
+        } else {
+            exibirMensagemEredirecionar("Erro ao criar campeonato. Tente novamente.", "../views/criar_campeonato.php");
+        }
 
-        CampeonatoModel::updateStatus($id, $novoStatus);
-        AuditoriaModel::log('MUDANCA_STATUS_CAMPEONATO', 'campeonatos', $id, ['status' => $statusAntigo], ['status' => $novoStatus], "Mudança de ciclo de vida", $id);
+    } elseif ($tipo === "editar_campeonato") {
+        $id = (int)($_POST['id_campeonato'] ?? 0);
+        $dados = [
+            'titulo' => trim($_POST['titulo'] ?? ''),
+            'subtitulo' => trim($_POST['subtitulo'] ?? ''),
+            'descricao' => trim($_POST['descricao'] ?? ''),
+            'edicao' => trim($_POST['edicao'] ?? ''),
+            'ano' => (int)($_POST['ano'] ?? date('Y')),
+            'data_inicio' => $_POST['data_inicio'] ?? date('Y-m-d'),
+            'data_fim' => $_POST['data_fim'] ?? date('Y-m-d'),
+            'data_pesagem' => !empty($_POST['data_pesagem']) ? $_POST['data_pesagem'] : null,
+            'data_referencia_idade' => !empty($_POST['data_referencia_idade']) ? $_POST['data_referencia_idade'] : ($_POST['data_inicio'] ?? date('Y-m-d')),
+            'local_nome' => trim($_POST['local_nome'] ?? ''),
+            'local_endereco' => trim($_POST['local_endereco'] ?? ''),
+            'cidade' => trim($_POST['cidade'] ?? ''),
+            'estado' => strtoupper(trim($_POST['estado'] ?? 'SP')),
+            'status' => $_POST['status'] ?? 'rascunho',
+            'limite_atletas' => !empty($_POST['limite_atletas']) ? (int)$_POST['limite_atletas'] : null
+        ];
 
-        Session::flash('success', "Status do campeonato alterado para '{$novoStatus}'!");
-        $this->redirect("/campeonatos/{$id}");
+        if ($campeonatoModel->editarCampeonato($id, $dados)) {
+            Auditoria::log("EDITAR_CAMPEONATO", "campeonato_eventos", $id, null, $dados, null, $id);
+            exibirMensagemEredirecionar("Campeonato atualizado com sucesso!", "../views/detalhes_campeonato.php?id=" . $id);
+        } else {
+            exibirMensagemEredirecionar("Erro ao atualizar campeonato.", "../views/editar_campeonato.php?id=" . $id);
+        }
+
+    } elseif ($tipo === "excluir_campeonato") {
+        $id = (int)($_POST['id_campeonato'] ?? 0);
+        if ($campeonatoModel->excluirCampeonato($id)) {
+            Auditoria::log("EXCLUIR_CAMPEONATO", "campeonato_eventos", $id, null, null, null, $id);
+            exibirMensagemEredirecionar("Campeonato excluído com sucesso.", "../views/campeonatos.php");
+        } else {
+            exibirMensagemEredirecionar("Erro ao excluir campeonato.", "../views/detalhes_campeonato.php?id=" . $id);
+        }
+
+    } elseif ($tipo === "encerrar_campeonato") {
+        $id = (int)($_POST['id_campeonato'] ?? 0);
+        $campeonato = $campeonatoModel->buscarPorId($id);
+        if (!$campeonato) {
+            exibirMensagemEredirecionar("Campeonato não encontrado.", "../views/inicio.php");
+        }
+        if ($campeonato['status'] === 'cancelado') {
+            exibirMensagemEredirecionar("Um campeonato cancelado não pode ser encerrado.", "../views/detalhes_campeonato.php?id=" . $id);
+        }
+        if ($campeonato['status'] === 'finalizado') {
+            exibirMensagemEredirecionar("Este campeonato já está encerrado.", "../views/detalhes_campeonato.php?id=" . $id);
+        }
+
+        if ($campeonatoModel->atualizarStatus($id, 'finalizado')) {
+            Auditoria::log(
+                "ENCERRAR_CAMPEONATO",
+                "campeonato_eventos",
+                $id,
+                ['status' => $campeonato['status']],
+                ['status' => 'finalizado'],
+                null,
+                $id
+            );
+            exibirMensagemEredirecionar(
+                "Campeonato encerrado. Os certificados já podem ser emitidos e consultados no perfil dos atletas.",
+                "../views/detalhes_campeonato.php?id=" . $id
+            );
+        } else {
+            exibirMensagemEredirecionar("Não foi possível encerrar o campeonato.", "../views/detalhes_campeonato.php?id=" . $id);
+        }
+
+    } elseif ($tipo === "mudar_status") {
+        $id = (int)($_POST['id_campeonato'] ?? 0);
+        $novoStatus = $_POST['status'] ?? 'rascunho';
+        if ($campeonatoModel->atualizarStatus($id, $novoStatus)) {
+            Auditoria::log("MUDAR_STATUS_CAMPEONATO", "campeonato_eventos", $id, null, ['status' => $novoStatus], null, $id);
+            exibirMensagemEredirecionar("Status do campeonato atualizado para " . strtoupper($novoStatus) . ".", "../views/detalhes_campeonato.php?id=" . $id);
+        } else {
+            exibirMensagemEredirecionar("Erro ao alterar status.", "../views/detalhes_campeonato.php?id=" . $id);
+        }
     }
 }

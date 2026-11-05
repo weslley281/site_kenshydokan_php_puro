@@ -1,246 +1,246 @@
 <?php
-namespace App\Models;
-
-use App\Core\Database;
-
 /**
- * Model de Confrontos e Lutas
+ * Modelo de Lutas e Combates (campeonato_lutas)
+ * Padrão IDÊNTICO ao site principal (models/lutaModel.php)
  */
-class LutaModel
-{
-    public static function create(array $data): int
-    {
-        $conn = Database::getConnection();
-        $stmt = $conn->prepare("
-            INSERT INTO campeonato_lutas (
-                id_chave, id_campeonato, id_categoria, id_tatame, numero_luta, rodada,
-                posicao_na_chave, id_inscricao_aka, id_inscricao_shiro, status, proxima_luta_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ");
+
+include_once __DIR__ . "/../db/conexao.php";
+
+class Luta {
+
+    private $conexao;
+
+    public function __construct() {
+        $c = new Conexao();
+        $this->conexao = $c->conectar();
+    }
+
+    public function buscarPorChave(int $idChave): array {
+        $sql = "SELECT 
+                    l.*,
+                    aka.nome_atleta_snapshot AS nome_aka,
+                    aka.dojo_snapshot AS dojo_aka,
+                    aka.graduacao_nome_snapshot AS graduacao_aka,
+                    shiro.nome_atleta_snapshot AS nome_shiro,
+                    shiro.dojo_snapshot AS dojo_shiro,
+                    shiro.graduacao_nome_snapshot AS graduacao_shiro,
+                    venc.nome_atleta_snapshot AS nome_vencedor,
+                    cat.nome AS categoria_nome
+                FROM campeonato_lutas l
+                LEFT JOIN campeonato_inscricoes aka ON l.id_inscricao_aka = aka.id_inscricao
+                LEFT JOIN campeonato_inscricoes shiro ON l.id_inscricao_shiro = shiro.id_inscricao
+                LEFT JOIN campeonato_inscricoes venc ON l.id_vencedor = venc.id_inscricao
+                LEFT JOIN campeonato_categorias cat ON l.id_categoria = cat.id_categoria
+                WHERE l.id_chave = ?
+                ORDER BY l.rodada ASC, l.posicao_na_chave ASC";
+
+        $stmt = $this->conexao->prepare($sql);
+        $stmt->bind_param("i", $idChave);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $lista = [];
+        while ($row = $res->fetch_assoc()) {
+            $lista[] = $row;
+        }
+        $stmt->close();
+        return $lista;
+    }
+
+    public function buscarPorId(int $idLuta): ?array {
+        $sql = "SELECT 
+                    l.*,
+                    aka.nome_atleta_snapshot AS nome_aka,
+                    aka.dojo_snapshot AS dojo_aka,
+                    aka.graduacao_nome_snapshot AS graduacao_aka,
+                    shiro.nome_atleta_snapshot AS nome_shiro,
+                    shiro.dojo_snapshot AS dojo_shiro,
+                    shiro.graduacao_nome_snapshot AS graduacao_shiro,
+                    cat.nome AS categoria_nome,
+                    venc.nome_atleta_snapshot AS nome_vencedor
+                FROM campeonato_lutas l
+                LEFT JOIN campeonato_inscricoes aka ON l.id_inscricao_aka = aka.id_inscricao
+                LEFT JOIN campeonato_inscricoes shiro ON l.id_inscricao_shiro = shiro.id_inscricao
+                LEFT JOIN campeonato_inscricoes venc ON l.id_vencedor = venc.id_inscricao
+                LEFT JOIN campeonato_categorias cat ON l.id_categoria = cat.id_categoria
+                WHERE l.id_luta = ?";
+
+        $stmt = $this->conexao->prepare($sql);
+        $stmt->bind_param("i", $idLuta);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $row ?: null;
+    }
+
+    public function buscarPorTatame(int $idTatame, ?string $status = null): array {
+        $sql = "SELECT 
+                    l.*,
+                    aka.nome_atleta_snapshot AS nome_aka,
+                    aka.dojo_snapshot AS dojo_aka,
+                    shiro.nome_atleta_snapshot AS nome_shiro,
+                    shiro.dojo_snapshot AS dojo_shiro,
+                    venc.nome_atleta_snapshot AS nome_vencedor,
+                    cat.nome AS categoria_nome
+                FROM campeonato_lutas l
+                LEFT JOIN campeonato_inscricoes aka ON l.id_inscricao_aka = aka.id_inscricao
+                LEFT JOIN campeonato_inscricoes shiro ON l.id_inscricao_shiro = shiro.id_inscricao
+                LEFT JOIN campeonato_inscricoes venc ON l.id_vencedor = venc.id_inscricao
+                LEFT JOIN campeonato_categorias cat ON l.id_categoria = cat.id_categoria
+                WHERE l.id_tatame = ?";
+
+        if ($status !== null) {
+            $sql .= " AND l.status = ?";
+        }
+
+        $sql .= " ORDER BY l.numero_luta ASC";
+
+        $stmt = $this->conexao->prepare($sql);
+        if ($status !== null) {
+            $stmt->bind_param("is", $idTatame, $status);
+        } else {
+            $stmt->bind_param("i", $idTatame);
+        }
+
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $lista = [];
+        while ($row = $res->fetch_assoc()) {
+            $lista[] = $row;
+        }
+        $stmt->close();
+        return $lista;
+    }
+
+    public function criarLuta(array $dados): int {
+        $sql = "INSERT INTO campeonato_lutas (
+            id_chave, id_campeonato, id_categoria, id_tatame, numero_luta,
+            rodada, posicao_na_chave, id_inscricao_aka, id_inscricao_shiro,
+            status, proxima_luta_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+        $stmt = $this->conexao->prepare($sql);
+        $idChave = (int)$dados['id_chave'];
+        $idCamp = (int)$dados['id_campeonato'];
+        $idCat = (int)$dados['id_categoria'];
+        $idTatame = !empty($dados['id_tatame']) ? (int)$dados['id_tatame'] : null;
+        $num = (int)$dados['numero_luta'];
+        $rodada = (int)$dados['rodada'];
+        $pos = (int)$dados['posicao_na_chave'];
+        $aka = !empty($dados['id_inscricao_aka']) ? (int)$dados['id_inscricao_aka'] : null;
+        $shiro = !empty($dados['id_inscricao_shiro']) ? (int)$dados['id_inscricao_shiro'] : null;
+        $prox = !empty($dados['proxima_luta_id']) ? (int)$dados['proxima_luta_id'] : null;
+        $status = $dados['status'] ?? 'pendente';
+
         $stmt->bind_param(
             "iiiiiiiiisi",
-            $data['id_chave'],
-            $data['id_campeonato'],
-            $data['id_categoria'],
-            $data['id_tatame'],
-            $data['numero_luta'],
-            $data['rodada'],
-            $data['posicao_na_chave'],
-            $data['id_inscricao_aka'],
-            $data['id_inscricao_shiro'],
-            $data['status'],
-            $data['proxima_luta_id']
+            $idChave,
+            $idCamp,
+            $idCat,
+            $idTatame,
+            $num,
+            $rodada,
+            $pos,
+            $aka,
+            $shiro,
+            $status,
+            $prox
         );
+
         $stmt->execute();
-        $id = $conn->insert_id;
+        $id = $stmt->insert_id;
         $stmt->close();
         return $id;
     }
 
-    public static function find(int $id): ?array
-    {
-        $conn = Database::getConnection();
-        $sql = "
-            SELECT l.*,
-                   c.titulo AS campeonato_titulo,
-                   cat.nome AS categoria_nome, cat.modalidade,
-                   t.nome AS tatame_nome, t.numero AS tatame_numero,
-                   aka.nome_atleta_snapshot AS aka_nome, aka.nome_atleta_snapshot AS nome_aka,
-                   aka.dojo_snapshot AS aka_dojo, aka.dojo_snapshot AS dojo_aka, aka.graduacao_nome_snapshot AS aka_graduacao,
-                   shiro.nome_atleta_snapshot AS shiro_nome, shiro.nome_atleta_snapshot AS nome_shiro,
-                   shiro.dojo_snapshot AS shiro_dojo, shiro.dojo_snapshot AS dojo_shiro, shiro.graduacao_nome_snapshot AS shiro_graduacao
-            FROM campeonato_lutas l
-            JOIN campeonatos c ON l.id_campeonato = c.id_campeonato
-            JOIN campeonato_categorias cat ON l.id_categoria = cat.id_categoria
-            LEFT JOIN campeonato_tatames t ON l.id_tatame = t.id_tatame
-            LEFT JOIN campeonato_inscricoes aka ON l.id_inscricao_aka = aka.id_inscricao
-            LEFT JOIN campeonato_inscricoes shiro ON l.id_inscricao_shiro = shiro.id_inscricao
-            WHERE l.id_luta = ?
-            LIMIT 1
-        ";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param("i", $id);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $luta = $res->fetch_assoc();
-        $stmt->close();
-        return $luta ?: null;
-    }
-
-    public static function byChave(int $idChave): array
-    {
-        $conn = Database::getConnection();
-        $sql = "
-            SELECT l.*,
-                   aka.nome_atleta_snapshot AS aka_nome, aka.nome_atleta_snapshot AS nome_aka,
-                   aka.dojo_snapshot AS aka_dojo, aka.dojo_snapshot AS dojo_aka,
-                   shiro.nome_atleta_snapshot AS shiro_nome, shiro.nome_atleta_snapshot AS nome_shiro,
-                   shiro.dojo_snapshot AS shiro_dojo, shiro.dojo_snapshot AS dojo_shiro
-            FROM campeonato_lutas l
-            LEFT JOIN campeonato_inscricoes aka ON l.id_inscricao_aka = aka.id_inscricao
-            LEFT JOIN campeonato_inscricoes shiro ON l.id_inscricao_shiro = shiro.id_inscricao
-            WHERE l.id_chave = ?
-            ORDER BY l.rodada ASC, l.posicao_na_chave ASC
-        ";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param("i", $idChave);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $lutas = $res->fetch_all(MYSQLI_ASSOC);
-        $stmt->close();
-        return $lutas;
-    }
-
-    public static function byTatame(int $idTatame, ?string $status = null): array
-    {
-        $conn = Database::getConnection();
-        $sql = "
-            SELECT l.*,
-                   cat.nome AS categoria_nome,
-                   aka.nome_atleta_snapshot AS aka_nome, aka.nome_atleta_snapshot AS nome_aka,
-                   aka.dojo_snapshot AS aka_dojo, aka.dojo_snapshot AS dojo_aka,
-                   shiro.nome_atleta_snapshot AS shiro_nome, shiro.nome_atleta_snapshot AS nome_shiro,
-                   shiro.dojo_snapshot AS shiro_dojo, shiro.dojo_snapshot AS dojo_shiro,
-                   CASE WHEN l.id_vencedor = aka.id_inscricao THEN aka.nome_atleta_snapshot
-                        WHEN l.id_vencedor = shiro.id_inscricao THEN shiro.nome_atleta_snapshot
-                        ELSE NULL END AS nome_vencedor
-            FROM campeonato_lutas l
-            JOIN campeonato_categorias cat ON l.id_categoria = cat.id_categoria
-            LEFT JOIN campeonato_inscricoes aka ON l.id_inscricao_aka = aka.id_inscricao
-            LEFT JOIN campeonato_inscricoes shiro ON l.id_inscricao_shiro = shiro.id_inscricao
-            WHERE l.id_tatame = ?
-        ";
-        if ($status) {
-            $sql .= " AND l.status = ? ORDER BY l.ordem_fila ASC, l.numero_luta ASC";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param("is", $idTatame, $status);
-        } else {
-            $sql .= " ORDER BY CASE WHEN l.status = 'em_andamento' THEN 1 WHEN l.status = 'chamada' THEN 2 WHEN l.status = 'agendada' THEN 3 ELSE 4 END, l.ordem_fila ASC, l.numero_luta ASC";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param("i", $idTatame);
-        }
-
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $lutas = $res->fetch_all(MYSQLI_ASSOC);
-        $stmt->close();
-        return $lutas;
-    }
-
-    public static function unassignedByCampeonato(int $idCampeonato): array
-    {
-        $conn = Database::getConnection();
-        $stmt = $conn->prepare("
-            SELECT l.id_luta, l.numero_luta, l.rodada,
-                   cat.nome AS categoria_nome,
-                   aka.nome_atleta_snapshot AS nome_aka,
-                   shiro.nome_atleta_snapshot AS nome_shiro
-            FROM campeonato_lutas l
-            JOIN campeonato_categorias cat ON l.id_categoria = cat.id_categoria
-            JOIN campeonato_inscricoes aka ON l.id_inscricao_aka = aka.id_inscricao
-            JOIN campeonato_inscricoes shiro ON l.id_inscricao_shiro = shiro.id_inscricao
-            WHERE l.id_campeonato = ? AND l.id_tatame IS NULL AND l.status = 'agendada'
-            ORDER BY l.numero_luta ASC
-        ");
-        $stmt->bind_param("i", $idCampeonato);
-        $stmt->execute();
-        $lutas = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-        $stmt->close();
-        return $lutas;
-    }
-
-    public static function updateStatus(int $id, string $status): bool
-    {
-        $conn = Database::getConnection();
-        $stmt = $conn->prepare("UPDATE campeonato_lutas SET status = ? WHERE id_luta = ?");
-        $stmt->bind_param("si", $status, $id);
-        $res = $stmt->execute();
-        $stmt->close();
-        return $res;
-    }
-
-    public static function setWinner(int $idLuta, int $vencedorInscricaoId, string $formaVitoria): bool
-    {
-        $conn = Database::getConnection();
-        $stmt = $conn->prepare("
-            UPDATE campeonato_lutas
-            SET id_vencedor = ?, forma_vitoria = ?, status = 'concluida', data_fim = NOW()
-            WHERE id_luta = ?
-        ");
-        $stmt->bind_param("isi", $vencedorInscricaoId, $formaVitoria, $idLuta);
-        $res = $stmt->execute();
+    public function definirVencedor(int $idLuta, int $idVencedor, string $formaVitoria): bool {
+        $stmt = $this->conexao->prepare("UPDATE campeonato_lutas SET id_vencedor = ?, forma_vitoria = ?, status = 'concluida' WHERE id_luta = ?");
+        $stmt->bind_param("isi", $idVencedor, $formaVitoria, $idLuta);
+        $ok = $stmt->execute();
         $stmt->close();
 
-        // Se houver próxima luta agendada, aloca o vencedor na próxima fase!
-        $luta = self::find($idLuta);
+        // Se houver próxima luta encadeada, avança o vencedor automaticamente
+        $luta = $this->buscarPorId($idLuta);
         if ($luta && !empty($luta['proxima_luta_id'])) {
             $proxId = (int)$luta['proxima_luta_id'];
-            $proxLuta = self::find($proxId);
-            if ($proxLuta) {
-                // Se a posição da luta atual for ímpar, entra como Aka na próxima; se par, entra como Shiro
-                $campo = ($luta['posicao_na_chave'] % 2 !== 0) ? 'id_inscricao_aka' : 'id_inscricao_shiro';
-                $stmtProx = $conn->prepare("UPDATE campeonato_lutas SET {$campo} = ? WHERE id_luta = ?");
-                $stmtProx->bind_param("ii", $vencedorInscricaoId, $proxId);
-                $stmtProx->execute();
-                $stmtProx->close();
-            }
+            $pos = (int)$luta['posicao_na_chave'];
+            $campoDestino = ($pos % 2 !== 0) ? 'id_inscricao_aka' : 'id_inscricao_shiro';
+
+            $stmtProx = $this->conexao->prepare("UPDATE campeonato_lutas SET {$campoDestino} = ? WHERE id_luta = ?");
+            $stmtProx->bind_param("ii", $idVencedor, $proxId);
+            $stmtProx->execute();
+            $stmtProx->close();
         }
 
-        return $res;
+        return $ok;
     }
 
-    public static function assignTatame(int $idLuta, int $idTatame): bool
-    {
-        $conn = Database::getConnection();
-        $conn->begin_transaction();
+    public function atualizarStatus(int $idLuta, string $status): bool {
+        $stmt = $this->conexao->prepare("UPDATE campeonato_lutas SET status = ? WHERE id_luta = ?");
+        $stmt->bind_param("si", $status, $idLuta);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
+    }
 
-        try {
-            $lock = $conn->prepare("SELECT id_tatame FROM campeonato_tatames WHERE id_tatame = ? FOR UPDATE");
-            $lock->bind_param("i", $idTatame);
-            $lock->execute();
-            $tatameExists = $lock->get_result()->num_rows === 1;
-            $lock->close();
+    /**
+     * RF07.2: envia todas as lutas ainda não terminadas de uma categoria para um tatame.
+     * $idTatame = null tira a categoria do tatame. Lutas já concluídas não mudam.
+     */
+    public function alocarCategoriaAoTatame(int $idCategoria, ?int $idTatame): int {
+        $stmt = $this->conexao->prepare(
+            "UPDATE campeonato_lutas SET id_tatame = ? WHERE id_categoria = ? AND status <> 'concluida'"
+        );
+        $stmt->bind_param("ii", $idTatame, $idCategoria);
+        $stmt->execute();
+        $afetadas = $stmt->affected_rows;
+        $stmt->close();
+        return $afetadas;
+    }
 
-            if (!$tatameExists) {
-                $conn->rollback();
-                return false;
-            }
-
-            $stmt = $conn->prepare("
-                SELECT COALESCE(MAX(ordem_fila), 0) + 1 AS proxima_ordem
+    /**
+     * Resumo por categoria: quantas lutas faltam e em qual tatame estão.
+     * Retorna [id_categoria => ['pendentes' => n, 'id_tatame' => id|null]].
+     */
+    public function resumoTatamesPorCategoria(int $idCampeonato): array {
+        $sql = "SELECT id_categoria,
+                       SUM(status <> 'concluida') AS pendentes,
+                       MAX(CASE WHEN status <> 'concluida' THEN id_tatame END) AS id_tatame
                 FROM campeonato_lutas
-                WHERE id_tatame = ?
-            ");
-            $stmt->bind_param("i", $idTatame);
-            $stmt->execute();
-            $ordem = (int)$stmt->get_result()->fetch_assoc()['proxima_ordem'];
-            $stmt->close();
-
-            $stmt = $conn->prepare("
-                UPDATE campeonato_lutas l
-                JOIN campeonato_tatames t ON t.id_tatame = ? AND t.id_campeonato = l.id_campeonato
-                SET l.id_tatame = t.id_tatame, l.ordem_fila = ?, l.status = 'chamada'
-                WHERE l.id_luta = ?
-                  AND l.id_tatame IS NULL
-                  AND l.status = 'agendada'
-                  AND l.id_inscricao_aka IS NOT NULL
-                  AND l.id_inscricao_shiro IS NOT NULL
-            ");
-            $stmt->bind_param("iii", $idTatame, $ordem, $idLuta);
-            $stmt->execute();
-            $assigned = $stmt->affected_rows === 1;
-            $stmt->close();
-
-            if ($assigned) {
-                $conn->commit();
-            } else {
-                $conn->rollback();
-            }
-
-            return $assigned;
-        } catch (\Throwable $e) {
-            $conn->rollback();
-            throw $e;
+                WHERE id_campeonato = ?
+                GROUP BY id_categoria";
+        $stmt = $this->conexao->prepare($sql);
+        $stmt->bind_param("i", $idCampeonato);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $resumo = [];
+        while ($row = $res->fetch_assoc()) {
+            $resumo[(int)$row['id_categoria']] = [
+                'pendentes' => (int)$row['pendentes'],
+                'id_tatame' => $row['id_tatame'] !== null ? (int)$row['id_tatame'] : null,
+            ];
         }
+        $stmt->close();
+        return $resumo;
+    }
+
+    /**
+     * RF06.5: encerra a luta sem combate (W.O., desistência ou desclassificação).
+     * O vencedor avança automaticamente na chave (via definirVencedor).
+     * Retorna o id do vencedor, ou 0 se a luta não puder receber esse resultado.
+     */
+    public function registrarResultadoSemLuta(int $idLuta, string $ladoVencedor, string $forma): int {
+        if (!in_array($forma, ['wo', 'desistencia', 'desclassificacao'], true)
+            || !in_array($ladoVencedor, ['aka', 'shiro'], true)) {
+            return 0;
+        }
+
+        $luta = $this->buscarPorId($idLuta);
+        if (!$luta || $luta['status'] === 'concluida'
+            || empty($luta['id_inscricao_aka']) || empty($luta['id_inscricao_shiro'])) {
+            return 0;
+        }
+
+        $idVencedor = $ladoVencedor === 'aka' ? (int)$luta['id_inscricao_aka'] : (int)$luta['id_inscricao_shiro'];
+        return $this->definirVencedor($idLuta, $idVencedor, $forma) ? $idVencedor : 0;
     }
 }

@@ -7,8 +7,6 @@
 ## 1. Introdução
 Este manual descreve o procedimento operacional padrão para a gestão completa de uma competição esportiva na plataforma oficial da Kenshydokan Jutsu, desde o planejamento inicial até a homologação final dos resultados e entrega de certificados.
 
-O sistema também oferece um tutorial acessível pelo botão **Ajuda** (ícone de ponto de interrogação) no menu. Em telas operacionais de tatame, use o botão flutuante de ajuda. O link abre diretamente a seção relacionada à página atual.
-
 ---
 
 ## 2. Passo a Passo da Gestão do Campeonato

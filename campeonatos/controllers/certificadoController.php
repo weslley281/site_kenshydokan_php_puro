@@ -1,141 +1,138 @@
 <?php
-namespace App\Controllers;
-
-use App\Core\Controller;
-use App\Core\Session;
-use App\Models\CampeonatoModel;
-use App\Models\InscricaoModel;
-use App\Models\CertificadoModel;
-use App\Models\ClassificacaoModel;
-use App\Services\PdfService;
-use App\Models\AuditoriaModel;
-
 /**
- * Controlador de Certificados Oficiais e Validação Pública por Hash
+ * Controlador de Certificados Oficiais
+ * Padrão IDÊNTICO ao site principal (controllers/certificadoController.php)
  */
-class CertificadoController extends Controller
-{
-    public function index(string $id): void
-    {
-        $this->requireAuth();
-        $id = (int)$id;
-        $campeonato = CampeonatoModel::find($id);
 
-        if (!$campeonato) {
-            Session::flash('error', 'Campeonato não encontrado.');
-            $this->redirect('/campeonatos');
-        }
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-        $certificados = CertificadoModel::byCampeonato($id);
-        $inscricoes = InscricaoModel::byCampeonato($id);
+require_once __DIR__ . "/authHelper.php";
+exigirLogin();
 
-        $this->render('certificados/index', [
-            'title' => 'Certificados | ' . $campeonato['titulo'],
-            'campeonato' => $campeonato,
-            'certificados' => $certificados,
-            'inscricoes' => $inscricoes
-        ]);
+include_once __DIR__ . "/../models/certificadoModel.php";
+include_once __DIR__ . "/../models/inscricaoModel.php";
+include_once __DIR__ . "/../models/campeonatoModel.php";
+include_once __DIR__ . "/../models/auditoriaModel.php";
+include_once __DIR__ . "/alertHelper.php";
+require_once __DIR__ . "/../libs/CertificadoCampeonatoPdf.php";
+
+$certificadoModel = new Certificado();
+$inscricaoModel = new Inscricao();
+$campeonatoModel = new Campeonato();
+
+// Emite ou reabre o certificado único do atleta neste campeonato.
+if (isset($_GET['acao']) && $_GET['acao'] === 'gerar_pdf') {
+    $idCertificado = (int)($_GET['id_certificado'] ?? 0);
+    $certificado = $idCertificado > 0 ? $certificadoModel->buscarPorId($idCertificado) : null;
+    if ($idCertificado > 0 && !$certificado) {
+        exibirMensagemEredirecionar("Certificado não encontrado.", "../views/campeonatos.php");
     }
 
-    public function generateSingle(string $idInscricao): void
-    {
-        $this->requireAuth();
-        $idInscricao = (int)$idInscricao;
-
-        $inscricao = InscricaoModel::find($idInscricao);
-        if (!$inscricao) {
-            Session::flash('error', 'Inscrição não encontrada.');
-            $this->redirect('/campeonatos');
+    if (!$certificado) {
+        $idInscricao = (int)($_GET['id_inscricao'] ?? 0);
+        $inscricao = $inscricaoModel->buscarPorId($idInscricao);
+        if (!$inscricao || $inscricao['status_elegibilidade'] !== 'aprovada') {
+            exibirMensagemEredirecionar("Inscrição aprovada não encontrada.", "../views/certificados.php");
         }
 
-        $campeonato = CampeonatoModel::find((int)$inscricao['id_campeonato']);
-        $tipo = $this->input('tipo', 'participacao');
+        $campeonato = $campeonatoModel->buscarPorId((int)$inscricao['id_campeonato']);
+        if (!$campeonato || $campeonato['status'] !== 'finalizado') {
+            exibirMensagemEredirecionar("Os certificados ficam disponíveis após finalizar o campeonato.", "../views/certificados.php?id=" . (int)$inscricao['id_campeonato']);
+        }
 
-        // Gera código hash criptográfico verificável
-        $codigoHash = strtoupper(bin2hex(random_bytes(6))) . '-' . date('Y');
-        $pdfNome = "cert_{$idInscricao}_" . time() . ".pdf";
+        $certificado = $certificadoModel->buscarPorAtleta(
+            (int)$inscricao['id_campeonato'],
+            (int)$inscricao['id_filiado']
+        );
+        if (!$certificado) {
+            $codigoHash = strtoupper(bin2hex(random_bytes(12)));
+            $resultados = $certificadoModel->buscarResultadosAtleta(
+                (int)$inscricao['id_campeonato'],
+                (int)$inscricao['id_filiado']
+            );
+            $certificadoModel->criarCertificado([
+                'id_campeonato' => (int)$inscricao['id_campeonato'],
+                'id_inscricao' => (int)$inscricao['id_inscricao'],
+                'nome_titular' => $inscricao['nome_atleta_snapshot'],
+                'tipo_certificado' => 'participacao',
+                'codigo_autenticidade' => $codigoHash,
+                'arquivo_pdf_nome' => 'cert_campeonato_' . (int)$inscricao['id_campeonato'] . '_' . (int)$inscricao['id_filiado'] . '.pdf',
+                'resultados_snapshot' => $resultados
+            ]);
+            $certificado = $certificadoModel->buscarPorAtleta(
+                (int)$inscricao['id_campeonato'],
+                (int)$inscricao['id_filiado']
+            );
+            Auditoria::log("EMITIR_CERTIFICADO_CAMPEONATO", "campeonato_certificados", (int)$inscricao['id_inscricao'], null, [
+                'atleta' => $inscricao['nome_atleta_snapshot'],
+                'codigo' => $codigoHash
+            ], null, (int)$inscricao['id_campeonato']);
+        }
 
-        CertificadoModel::create([
-            'id_campeonato' => (int)$campeonato['id_campeonato'],
-            'id_inscricao' => $idInscricao,
-            'nome_titular' => $inscricao['nome_atleta_snapshot'],
-            'tipo_certificado' => $tipo,
-            'codigo_autenticidade' => $codigoHash,
-            'arquivo_pdf_nome' => $pdfNome
-        ]);
-
-        AuditoriaModel::log('EMITIR_CERTIFICADO', 'campeonato_certificados', $idInscricao, null, [
-            'atleta' => $inscricao['nome_atleta_snapshot'],
-            'hash' => $codigoHash
-        ], null, (int)$campeonato['id_campeonato']);
-
-        $pdfOutput = PdfService::generateCertificatePdf($campeonato, $inscricao, $tipo, $codigoHash);
-
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . $pdfNome . '"');
-        echo $pdfOutput;
-        exit;
+        if (!$certificado) {
+            throw new RuntimeException('O certificado foi salvo, mas não foi possível recuperá-lo.');
+        }
+        $certificado = $certificadoModel->buscarPorId((int)$certificado['id_certificado']);
     }
 
-    public function generateBatch(string $id): void
-    {
-        $this->requireAdmin();
-        $this->validateCsrf();
-        $idCampeonato = (int)$id;
+    if (!$certificado || $certificado['campeonato_status'] !== 'finalizado') {
+        http_response_code(403);
+        exit('Este certificado só pode ser consultado após o campeonato ser finalizado.');
+    }
 
-        $campeonato = CampeonatoModel::find($idCampeonato);
-        if (!$campeonato) {
-            Session::flash('error', 'Campeonato não encontrado.');
-            $this->redirect('/campeonatos');
+    $resultados = !empty($certificado['resultados_snapshot'])
+        ? json_decode($certificado['resultados_snapshot'], true, 512, JSON_THROW_ON_ERROR)
+        : $certificadoModel->buscarResultadosAtleta(
+            (int)$certificado['id_campeonato'],
+            (int)$certificado['id_filiado']
+        );
+    if (!is_array($resultados)) {
+        throw new UnexpectedValueException('O retrato dos resultados do certificado é inválido.');
+    }
+    CertificadoCampeonatoPdf::emitir($certificado, $resultados);
+    exit;
+}
+
+// Emissão em lote via POST
+include_once __DIR__ . "/csrfHelper.php";
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    csrfExigir('../views/inicio.php');
+    exigirPerfil([]);
+    $tipo = $_POST["tipo"] ?? "";
+    $idCampeonato = (int)($_POST["id_campeonato"] ?? 0);
+
+    if ($tipo === "gerar_lote") {
+        $campeonato = $campeonatoModel->buscarPorId($idCampeonato);
+        if (!$campeonato || $campeonato['status'] !== 'finalizado') {
+            exibirMensagemEredirecionar("Finalize o campeonato antes de emitir os certificados.", "../views/certificados.php?id=" . $idCampeonato);
         }
 
-        $inscricoes = InscricaoModel::byCampeonato($idCampeonato);
+        $atletas = $certificadoModel->buscarAtletasPorCampeonato($idCampeonato);
         $emitidos = 0;
 
-        foreach ($inscricoes as $insc) {
-            if ($insc['status_elegibilidade'] === 'aprovada') {
-                $codigoHash = strtoupper(bin2hex(random_bytes(6))) . '-' . date('Y');
-                $pdfNome = "cert_{$insc['id_inscricao']}_" . time() . ".pdf";
-
-                CertificadoModel::create([
+        foreach ($atletas as $atleta) {
+            if (empty($atleta['id_certificado'])) {
+                $codigoHash = strtoupper(bin2hex(random_bytes(12)));
+                $resultados = $certificadoModel->buscarResultadosAtleta(
+                    $idCampeonato,
+                    (int)$atleta['id_filiado']
+                );
+                $certificadoModel->criarCertificado([
                     'id_campeonato' => $idCampeonato,
-                    'id_inscricao' => (int)$insc['id_inscricao'],
-                    'nome_titular' => $insc['nome_atleta_snapshot'],
+                    'id_inscricao' => (int)$atleta['id_inscricao'],
+                    'nome_titular' => $atleta['nome_titular'],
                     'tipo_certificado' => 'participacao',
                     'codigo_autenticidade' => $codigoHash,
-                    'arquivo_pdf_nome' => $pdfNome
+                    'arquivo_pdf_nome' => 'cert_campeonato_' . $idCampeonato . '_' . (int)$atleta['id_filiado'] . '.pdf',
+                    'resultados_snapshot' => $resultados
                 ]);
                 $emitidos++;
             }
         }
 
-        Session::flash('success', "Lote de {$emitidos} certificados gerados com sucesso!");
-        $this->redirect("/campeonatos/{$idCampeonato}/certificados");
-    }
-
-    public function validatePublic(): void
-    {
-        $this->render('certificados/validar', [
-            'title' => 'Validação Pública de Certificados | Kenshydokan Jutsu',
-            'resultado' => null,
-            'hashBuscado' => ''
-        ], 'layouts/main');
-    }
-
-    public function checkHash(): void
-    {
-        $hash = trim($this->post('codigo_autenticidade', ''));
-        $resultado = null;
-
-        if (!empty($hash)) {
-            $resultado = CertificadoModel::findByHash($hash);
-        }
-
-        $this->render('certificados/validar', [
-            'title' => 'Validação Pública de Certificados | Kenshydokan Jutsu',
-            'resultado' => $resultado,
-            'hashBuscado' => $hash,
-            'buscou' => true
-        ], 'layouts/main');
+        Auditoria::log("EMITIR_LOTE_CERTIFICADOS", "campeonato_certificados", null, null, ['total' => $emitidos], null, $idCampeonato);
+        exibirMensagemEredirecionar("Certificados prontos: {$emitidos} novos emitidos para " . count($atletas) . " atletas.", "../views/certificados.php?id=" . $idCampeonato);
     }
 }
