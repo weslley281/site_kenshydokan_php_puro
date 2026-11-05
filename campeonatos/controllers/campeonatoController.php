@@ -10,13 +10,13 @@ if (session_status() === PHP_SESSION_NONE) {
 
 include_once __DIR__ . "/../models/campeonatoModel.php";
 include_once __DIR__ . "/../models/auditoriaModel.php";
+include_once __DIR__ . "/authHelper.php";
 include_once __DIR__ . "/alertHelper.php";
 
 if (!isset($_SESSION["id_usuario"])) {
     exibirMensagemEredirecionar("Acesso restrito. Faça login para continuar.", "../views/login.php");
 }
 
-include_once __DIR__ . "/csrfHelper.php";
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     csrfExigir('../views/inicio.php');
     exigirPerfil([]);

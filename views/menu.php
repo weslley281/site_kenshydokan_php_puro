@@ -105,7 +105,13 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
             "member": {
                 "@type": "Person",
                 "name": "Weslley Henrique Vieira Ferraz",
-                "jobTitle": "Discípulo Direto do Fundador, Diretor Técnico e Instrutor da Kenshydokan de nivel mais elevado"
+                "jobTitle": "Discípulo Direto do Fundador, Diretor Técnico e Instrutor da Kenshydokan de nivel mais elevado. Sendo faixa preta 3° Dan em Kenshydokan, 2° Dan em Judô Kodokan, 1° Dan em Kyokushin, 12° Khan em Muay Thai e Faixa preta em Jiu Jitsu Brasileiro.",
+                "sameAs": [
+                    "https://www.facebook.com/weslley.ferraz",
+                    "https://www.instagram.com/weslley800",
+                    "https://www.linkedin.com/in/engenheiro-weslley-ferraz",
+                    "https://engenheirosoftwareweslley.com.br"
+                ]
             },
             "location": {
                 "@type": "Place",

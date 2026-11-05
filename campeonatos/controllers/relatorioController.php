@@ -200,17 +200,23 @@ if ($tipo === 'inscritos') {
     $pdf->Output('I', 'pesagem_' . $idCampeonato . '.pdf');
     exit;
 
-} elseif ($tipo === 'medalhas') {
+} elseif (in_array($tipo, ['medalhas', 'medalhas_atletas'], true)) {
     $classificacaoModel = new Classificacao();
-    $quadroMedalhas = $classificacaoModel->obterQuadroMedalhas($idCampeonato);
+    $relatorioAtletas = $tipo === 'medalhas_atletas';
+    $quadroMedalhas = $relatorioAtletas
+        ? $classificacaoModel->obterQuadroMedalhasAtletas($idCampeonato)
+        : $classificacaoModel->obterQuadroMedalhas($idCampeonato);
 
-    $pdf->setEventInfo($campeonato['titulo'], 'QUADRO GERAL DE MEDALHAS POR DOJO');
+    $pdf->setEventInfo(
+        $campeonato['titulo'],
+        $relatorioAtletas ? 'QUADRO GERAL DE MEDALHAS POR ATLETA' : 'QUADRO GERAL DE MEDALHAS POR DOJO'
+    );
     $pdf->AddPage();
 
     $pdf->SetFillColor(241, 245, 249);
     $pdf->SetFont('Arial', 'B', 10);
     $pdf->SetTextColor(17, 24, 39);
-    $pdf->Cell(90, 8, $pdf->conv('Dojo / Academia'), 1, 0, 'L', true);
+    $pdf->Cell(90, 8, $pdf->conv($relatorioAtletas ? 'Atleta' : 'Dojo / Academia'), 1, 0, 'L', true);
     $pdf->Cell(22, 8, $pdf->conv('Ouro'), 1, 0, 'C', true);
     $pdf->Cell(22, 8, $pdf->conv('Prata'), 1, 0, 'C', true);
     $pdf->Cell(22, 8, $pdf->conv('Bronze'), 1, 0, 'C', true);
@@ -226,7 +232,7 @@ if ($tipo === 'inscritos') {
                 $pdf->SetFillColor(241, 245, 249);
                 $pdf->SetFont('Arial', 'B', 10);
                 $pdf->SetTextColor(17, 24, 39);
-                $pdf->Cell(90, 8, $pdf->conv('Dojo / Academia'), 1, 0, 'L', true);
+                $pdf->Cell(90, 8, $pdf->conv($relatorioAtletas ? 'Atleta' : 'Dojo / Academia'), 1, 0, 'L', true);
                 $pdf->Cell(22, 8, $pdf->conv('Ouro'), 1, 0, 'C', true);
                 $pdf->Cell(22, 8, $pdf->conv('Prata'), 1, 0, 'C', true);
                 $pdf->Cell(22, 8, $pdf->conv('Bronze'), 1, 0, 'C', true);
@@ -234,7 +240,8 @@ if ($tipo === 'inscritos') {
                 $pdf->SetFont('Arial', '', 9);
             }
 
-            $pdf->Cell(90, 7, $pdf->conv($dojo['dojo'] ?? ''), 1, 0, 'L');
+            $nomeLinha = $relatorioAtletas ? ($dojo['atleta'] ?? '') : ($dojo['dojo'] ?? '');
+            $pdf->Cell(90, 7, $pdf->conv($nomeLinha), 1, 0, 'L');
             $pdf->Cell(22, 7, (int)$dojo['ouro'], 1, 0, 'C');
             $pdf->Cell(22, 7, (int)$dojo['prata'], 1, 0, 'C');
             $pdf->Cell(22, 7, (int)$dojo['bronze'], 1, 0, 'C');
@@ -242,7 +249,8 @@ if ($tipo === 'inscritos') {
         }
     }
 
-    $pdf->Output('I', 'medalhas_' . $idCampeonato . '.pdf');
+    $nomeRelatorio = $relatorioAtletas ? 'medalhas_atletas_' : 'medalhas_dojo_';
+    $pdf->Output('I', $nomeRelatorio . $idCampeonato . '.pdf');
     exit;
 
 } elseif ($tipo === 'chave') {

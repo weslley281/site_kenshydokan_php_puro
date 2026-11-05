@@ -16,7 +16,7 @@ if (!$categoria) {
     exit;
 }
 $idCampeonato = (int)$categoria['id_campeonato'];
-$inscricoes = (new Inscricao())->buscarPorCategoria($idCategoria);
+$inscricoes = (new Inscricao())->buscarPorCampeonato($idCampeonato, $idCategoria);
 $tamModel = new SumulaTameshiwari();
 $tentativas = $tamModel->buscarPorCategoria($idCategoria);
 $ranking = $tamModel->obterRanking($idCategoria);

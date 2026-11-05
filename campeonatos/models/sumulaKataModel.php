@@ -37,6 +37,38 @@ class SumulaKata {
         return $id;
     }
 
+    public function substituirNotas(array $notas): void {
+        if (empty($notas)) {
+            throw new InvalidArgumentException('Informe ao menos uma nota para salvar.');
+        }
+
+        $primeiraNota = reset($notas);
+        $idCategoria = (int)$primeiraNota['id_categoria'];
+        $idInscricao = (int)$primeiraNota['id_inscricao'];
+        $rodada = (int)$primeiraNota['rodada'];
+        $isDesempate = (int)$primeiraNota['is_desempate'];
+
+        $this->conexao->begin_transaction();
+        try {
+            $stmt = $this->conexao->prepare(
+                "DELETE FROM campeonato_notas_kata
+                 WHERE id_categoria = ? AND id_inscricao = ? AND rodada = ? AND is_desempate = ?"
+            );
+            $stmt->bind_param("iiii", $idCategoria, $idInscricao, $rodada, $isDesempate);
+            $stmt->execute();
+            $stmt->close();
+
+            foreach ($notas as $nota) {
+                $this->gravarNota($nota);
+            }
+
+            $this->conexao->commit();
+        } catch (Throwable $erro) {
+            $this->conexao->rollback();
+            throw $erro;
+        }
+    }
+
     public function obterRanking(int $idCategoria, int $rodada = 1): array {
         $sql = "SELECT 
                     k.id_inscricao,

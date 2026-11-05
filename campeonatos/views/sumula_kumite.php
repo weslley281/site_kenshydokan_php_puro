@@ -113,6 +113,7 @@ $voltar = "ver_chave.php?id=" . (int)$luta['id_categoria'];
     <span class="d-none d-md-inline"><?= htmlspecialchars($luta['categoria_nome'] ?? '') ?> · Luta <?= (int)$luta['numero_luta'] ?></span>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-outline-info" id="btnNeWaza" onclick="ativarNeWaza()">Ativar Ne Waza (60 s)</button>
+        <button type="button" class="btn btn-info" id="btnPararNeWaza" onclick="pararNeWaza()" hidden>Parar Ne Waza e voltar à luta</button>
         <button type="button" class="btn btn-outline-light" id="btnDesfazer" onclick="desfazer()" disabled><i class="fas fa-rotate-left"></i> Desfazer último</button>
         <button type="button" class="btn btn-warning" id="btnTerminar" onclick="perguntarVencedor('Confirme o resultado.')"><i class="fas fa-flag-checkered"></i> Confirmar resultado</button>
     </div>
@@ -227,6 +228,8 @@ function desenharPlacar() {
     document.getElementById('btnDesfazer').disabled = historico.length === 0 || terminada || eventoPendente;
     document.getElementById('btnDesfazerModal').disabled = historico.length === 0 || terminada || eventoPendente;
     document.getElementById('btnNeWaza').disabled = terminada || aguardandoVencedor || newazaAtivo || eventoPendente;
+    document.getElementById('btnPararNeWaza').hidden = !newazaAtivo;
+    document.getElementById('btnPararNeWaza').disabled = terminada || aguardandoVencedor || eventoPendente;
     document.querySelectorAll('.botoes .btn').forEach(function (b) {
         b.disabled = terminada || aguardandoVencedor || eventoPendente;
     });
@@ -417,6 +420,14 @@ function ativarNeWaza() {
     desenharPlacar();
 }
 
+function pararNeWaza() {
+    if (terminada || aguardandoVencedor || eventoPendente || !newazaAtivo) return;
+    newazaAtivo = false;
+    desenharRelogio();
+    desenharPlacar();
+    alternarRelogio();
+}
+
 function abrirPenalidade(lado) {
     ladoPenal = lado;
     document.getElementById('penalLado').textContent = NOMES[lado];
@@ -476,7 +487,7 @@ function iniciarGolden() {
 desenharRelogio();
 desenharPlacar();
 if (terminada) {
-    document.querySelectorAll('.botoes .btn, #btnRelogio, #btnTerminar, #btnNeWaza, #btnDesfazer, #btnDesfazerModal').forEach(function (b) { b.disabled = true; });
+    document.querySelectorAll('.botoes .btn, #btnRelogio, #btnTerminar, #btnNeWaza, #btnPararNeWaza, #btnDesfazer, #btnDesfazerModal').forEach(function (b) { b.disabled = true; });
     document.getElementById('fimTitulo').textContent = 'Esta luta já terminou';
     document.getElementById('fimMotivo').textContent = <?= json_encode($luta['nome_vencedor'] ? 'Vencedor: ' . $luta['nome_vencedor'] : '') ?>;
     new bootstrap.Modal(document.getElementById('modalFim')).show();

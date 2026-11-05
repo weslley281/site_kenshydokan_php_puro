@@ -16,7 +16,7 @@ if (!$categoria) {
     exit;
 }
 $idCampeonato = (int)$categoria['id_campeonato'];
-$inscricoes = (new Inscricao())->buscarPorCategoria($idCategoria);
+$inscricoes = (new Inscricao())->buscarPorCampeonato($idCampeonato, $idCategoria);
 $kataModel = new SumulaKata();
 $ranking = $kataModel->obterRanking($idCategoria, 1);
 $rankingDesempate = $kataModel->obterRanking($idCategoria, 2);
@@ -104,10 +104,10 @@ function campoNotas(): void {
                     <li class="list-group-item d-flex align-items-center gap-3 py-3">
                         <span class="fs-4" style="width:2rem"><?= $medalhas[$i] ?? ($i + 1) . 'º' ?></span>
                         <div class="flex-fill">
-                            <strong><?= htmlspecialchars($r['nome_atleta_snapshot']) ?></strong><br>
+                            <strong><?= htmlspecialchars($r['nome_atleta']) ?></strong><br>
                             <small class="text-muted"><?= htmlspecialchars($r['kata_nome'] ?: '') ?></small>
                         </div>
-                        <span class="fs-4 fw-bold"><?= number_format((float)$r['media_nota'], 2, ',', '') ?></span>
+                        <span class="fs-4 fw-bold"><?= number_format((float)$r['media_final'], 2, ',', '') ?></span>
                     </li>
                 <?php endforeach; ?>
                 </ul>
@@ -126,7 +126,7 @@ function campoNotas(): void {
                     <select name="id_inscricao" class="form-select mb-2" required aria-label="Atleta empatado">
                         <option value="">Atleta empatado...</option>
                         <?php foreach ($ranking as $rk): ?>
-                            <option value="<?= $rk['id_inscricao'] ?>"><?= htmlspecialchars($rk['nome_atleta_snapshot']) ?> (<?= number_format((float)$rk['media_nota'], 2, ',', '') ?>)</option>
+                            <option value="<?= $rk['id_inscricao'] ?>"><?= htmlspecialchars($rk['nome_atleta']) ?> (<?= number_format((float)$rk['media_final'], 2, ',', '') ?>)</option>
                         <?php endforeach; ?>
                     </select>
                     <input type="text" name="kata_nome" class="form-control mb-2" list="listaKatas" placeholder="Novo kata" required aria-label="Novo kata">
@@ -139,7 +139,7 @@ function campoNotas(): void {
                 <?php if (!empty($rankingDesempate)): ?>
                     <hr>
                     <?php foreach ($rankingDesempate as $i => $rd): ?>
-                        <div class="d-flex justify-content-between"><span><?= $i + 1 ?>º <?= htmlspecialchars($rd['nome_atleta_snapshot']) ?></span><strong><?= number_format((float)$rd['media_nota'], 2, ',', '') ?></strong></div>
+                        <div class="d-flex justify-content-between"><span><?= $i + 1 ?>º <?= htmlspecialchars($rd['nome_atleta']) ?></span><strong><?= number_format((float)$rd['media_final'], 2, ',', '') ?></strong></div>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </div>
