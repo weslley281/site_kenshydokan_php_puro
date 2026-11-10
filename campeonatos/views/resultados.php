@@ -13,7 +13,6 @@ $idCampeonato = $cid;
 $categorias = (new Categoria())->buscarPorCampeonato($idCampeonato);
 $classificacaoModel = new Classificacao();
 $quadroMedalhas = $classificacaoModel->obterQuadroMedalhas($idCampeonato);
-$quadroMedalhasAtletas = $classificacaoModel->obterQuadroMedalhasAtletas($idCampeonato);
 
 $medalha = [
     'ouro'   => ['🥇', '1º lugar'],
@@ -27,10 +26,7 @@ $medalha = [
         <h1>6. Resultados</h1>
         <p>Quando as lutas de uma categoria terminarem, clique em <strong>Confirmar resultado</strong>. O pódio é montado sozinho.</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a href="../controllers/relatorioController.php?id_campeonato=<?= $idCampeonato ?>&tipo=medalhas" target="_blank" class="btn btn-outline-secondary"><i class="fas fa-print"></i> Imprimir medalhas por dojo</a>
-        <a href="../controllers/relatorioController.php?id_campeonato=<?= $idCampeonato ?>&tipo=medalhas_atletas" target="_blank" class="btn btn-outline-secondary"><i class="fas fa-print"></i> Imprimir medalhas por atleta</a>
-    </div>
+    <a href="../controllers/relatorioController.php?id_campeonato=<?= $idCampeonato ?>&tipo=medalhas" target="_blank" class="btn btn-outline-secondary"><i class="fas fa-print"></i> Imprimir medalhas</a>
 </div>
 
 <div class="row g-4 mb-4">
@@ -64,7 +60,7 @@ $medalha = [
                 <?php endif; ?>
             </div>
             <div class="card-footer bg-white text-end">
-                <form action="../controllers/homologacaoController.php" method="POST" onsubmit="return confirm('Confirmar o resultado desta categoria?');"><?= csrfCampo() ?>
+                <form action="../controllers/homologacaoController.php" method="POST" onsubmit="return confirm('Confirmar o resultado desta categoria?');">
                     <input type="hidden" name="tipo" value="homologar_categoria">
                     <input type="hidden" name="id_campeonato" value="<?= $idCampeonato ?>">
                     <input type="hidden" name="id_categoria" value="<?= $cat['id_categoria'] ?>">
@@ -89,29 +85,6 @@ $medalha = [
                 <tr>
                     <td class="fw-bold"><?= $i + 1 ?>º</td>
                     <td><strong><?= htmlspecialchars($q['dojo']) ?></strong></td>
-                    <td class="text-center fs-5"><?= (int)$q['ouro'] ?></td>
-                    <td class="text-center fs-5"><?= (int)$q['prata'] ?></td>
-                    <td class="text-center fs-5"><?= (int)$q['bronze'] ?></td>
-                    <td class="text-center fs-5 fw-bold"><?= (int)$q['total_medalhas'] ?></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-<?php endif; ?>
-
-<?php if (!empty($quadroMedalhasAtletas)): ?>
-<div class="card mt-4">
-    <div class="card-header py-3"><i class="fas fa-medal text-warning me-2"></i>Medalhas por atleta</div>
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead><tr><th>#</th><th>Atleta</th><th class="text-center">🥇</th><th class="text-center">🥈</th><th class="text-center">🥉</th><th class="text-center">Total</th></tr></thead>
-            <tbody>
-            <?php foreach ($quadroMedalhasAtletas as $i => $q): ?>
-                <tr>
-                    <td class="fw-bold"><?= $i + 1 ?>º</td>
-                    <td><strong><?= htmlspecialchars($q['atleta']) ?></strong></td>
                     <td class="text-center fs-5"><?= (int)$q['ouro'] ?></td>
                     <td class="text-center fs-5"><?= (int)$q['prata'] ?></td>
                     <td class="text-center fs-5"><?= (int)$q['bronze'] ?></td>

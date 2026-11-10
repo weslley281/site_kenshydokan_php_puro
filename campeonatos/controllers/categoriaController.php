@@ -10,7 +10,6 @@ if (session_status() === PHP_SESSION_NONE) {
 
 include_once __DIR__ . "/../models/categoriaModel.php";
 include_once __DIR__ . "/../models/auditoriaModel.php";
-include_once __DIR__ . "/authHelper.php";
 include_once __DIR__ . "/alertHelper.php";
 
 if (!isset($_SESSION["id_usuario"])) {
@@ -18,8 +17,6 @@ if (!isset($_SESSION["id_usuario"])) {
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    csrfExigir('../views/inicio.php');
-    exigirPerfil([]);
     $categoriaModel = new Categoria();
     $tipo = $_POST["tipo"] ?? "";
     $idCampeonato = (int)($_POST["id_campeonato"] ?? 0);

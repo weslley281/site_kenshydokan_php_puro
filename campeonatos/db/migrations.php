@@ -33,25 +33,6 @@ class Migration {
         }
     }
 
-    private function adicionarColunaSeAusente(string $tabela, string $coluna, string $definicao): void {
-        $stmt = $this->conexao->prepare(
-            "SELECT COUNT(*) AS total
-             FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?"
-        );
-        $stmt->bind_param("ss", $tabela, $coluna);
-        $stmt->execute();
-        $existe = (int)$stmt->get_result()->fetch_assoc()['total'] > 0;
-        $stmt->close();
-
-        if (!$existe) {
-            $this->executarTabela(
-                $tabela,
-                "ALTER TABLE `{$tabela}` ADD COLUMN `{$coluna}` {$definicao}"
-            );
-        }
-    }
-
     public function executarTodas(): void {
         $this->criarTabelaUsuarios();
         $this->criarTabelaCampeonatos();
@@ -68,7 +49,6 @@ class Migration {
         $this->criarTabelaClassificacao();
         $this->criarTabelaCertificados();
         $this->criarTabelaAuditoria();
-        $this->criarTabelaLoginTentativas();
     }
 
     public function criarTabelaUsuarios(): void {
@@ -82,22 +62,6 @@ class Migration {
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;";
         $this->executarTabela('campeonato_usuarios', $sql);
-    }
-
-    /**
-     * Registro de tentativas de login (RF01.3: bloqueio temporário após 5 falhas seguidas).
-     * Tabela própria para não alterar campeonato_usuarios.
-     */
-    public function criarTabelaLoginTentativas(): void {
-        $sql = "CREATE TABLE IF NOT EXISTS campeonato_login_tentativas (
-            id_tentativa INT AUTO_INCREMENT PRIMARY KEY,
-            email VARCHAR(150) NOT NULL,
-            ip_address VARCHAR(45) NOT NULL,
-            sucesso TINYINT(1) NOT NULL DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_login_email_data (email, created_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;";
-        $this->executarTabela('campeonato_login_tentativas', $sql);
     }
 
     public function criarTabelaCampeonatos(): void {
@@ -341,11 +305,6 @@ class Migration {
             data_emissao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;";
         $this->executarTabela('campeonato_certificados', $sql);
-        $this->adicionarColunaSeAusente(
-            'campeonato_certificados',
-            'resultados_snapshot',
-            'JSON NULL AFTER arquivo_pdf_nome'
-        );
     }
 
     public function criarTabelaAuditoria(): void {

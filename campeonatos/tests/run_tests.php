@@ -11,6 +11,8 @@ include_once __DIR__ . '/../models/sumulaKumiteModel.php';
 include_once __DIR__ . '/../models/sumulaKataModel.php';
 include_once __DIR__ . '/../models/chaveModel.php';
 include_once __DIR__ . '/../models/pesagemModel.php';
+include_once __DIR__ . '/../app/Services/ChaveamentoService.php';
+include_once __DIR__ . '/../app/Services/KataEngineService.php';
 
 class TestRunner
 {
@@ -167,6 +169,27 @@ class TestRunner
             }
         }
         $this->assert($precisaDesempate === true, 'Detecção de empate na zona de medalhas de Kata confirmada');
+
+        $rankingEmpatado = array_slice($ranking, 1, 2);
+        $rankingDesempate = [
+            ['id_inscricao' => 3, 'media_final' => 9.40, 'kata_nome' => 'Novo Kata', 'notas_detalhes' => '9.4 | 9.4'],
+            ['id_inscricao' => 2, 'media_final' => 8.80, 'kata_nome' => 'Novo Kata', 'notas_detalhes' => '8.8 | 8.8']
+        ];
+        $rankingComDesempate = \App\Services\KataEngineService::applyTieBreakScores($rankingEmpatado, $rankingDesempate);
+        $this->assert($rankingComDesempate[0]['id_inscricao'] === 3, 'Maior média no Kata de desempate desempata a classificação');
+        $this->assert(
+            \App\Services\KataEngineService::checkTieBreakRequired($rankingComDesempate) === false,
+            'Desempate concluído não continua sinalizado como pendente'
+        );
+        $rankingDesempateParcial = \App\Services\KataEngineService::applyTieBreakScores(
+            $rankingEmpatado,
+            array_slice($rankingDesempate, 0, 1)
+        );
+        $this->assert(
+            $rankingDesempateParcial[0]['id_inscricao'] === 2
+                && \App\Services\KataEngineService::checkTieBreakRequired($rankingDesempateParcial),
+            'Classificação não muda até que todos os atletas empatados tenham nota de desempate'
+        );
     }
 
     private function testChaveamentoRules(): void
@@ -188,6 +211,23 @@ class TestRunner
         $this->assert($resultado['total_byes'] === 3, 'Total de Byes correto para 5 atletas em chave de 8 é 3 (8 - 5)');
         $this->assert($resultado['total_rodadas'] === 3, 'Total de rodadas para chave de 8 é 3 (Quartas, Semi, Final)');
         $this->assert(count($resultado['slots']) === 8, 'Total de slots preenchidos na R1 é 8');
+
+        $atletasTres = array_slice($atletas, 0, 3);
+        $chaveTres = \App\Services\ChaveamentoService::generateBracket($atletasTres);
+        $lutaBye = null;
+        foreach ($chaveTres['arvore'][1] as $luta) {
+            if ($luta['id_vencedor'] !== null) {
+                $lutaBye = $luta;
+                break;
+            }
+        }
+        $lutaFinal = $chaveTres['arvore'][2][0];
+        $byeInseridoNaFinal = $lutaBye !== null
+            && in_array($lutaBye['id_vencedor'], [
+                $lutaFinal['id_inscricao_aka'],
+                $lutaFinal['id_inscricao_shiro']
+            ], true);
+        $this->assert($byeInseridoNaFinal, 'Vencedor do bye entre 3 atletas aparece como competidor na final');
     }
 
     private function testPesagemRules(): void

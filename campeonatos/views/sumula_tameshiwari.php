@@ -16,7 +16,7 @@ if (!$categoria) {
     exit;
 }
 $idCampeonato = (int)$categoria['id_campeonato'];
-$inscricoes = (new Inscricao())->buscarPorCampeonato($idCampeonato, $idCategoria);
+$inscricoes = (new Inscricao())->buscarPorCategoria($idCategoria);
 $tamModel = new SumulaTameshiwari();
 $tentativas = $tamModel->buscarPorCategoria($idCategoria);
 $ranking = $tamModel->obterRanking($idCategoria);
@@ -46,7 +46,7 @@ $tecnicas = ['seiken' => 'Seiken (soco)', 'shuto' => 'Shuto (mão em faca)', 'hi
                 <?php if (empty($inscricoes)): ?>
                     <p class="text-muted mb-0">Nenhum atleta liberado nesta categoria.</p>
                 <?php else: ?>
-                <form action="../controllers/sumulaTameshiwariController.php" method="POST" id="formTam"><?= csrfCampo() ?>
+                <form action="../controllers/sumulaTameshiwariController.php" method="POST" id="formTam">
                     <input type="hidden" name="tipo" value="registrar_tameshiwari">
                     <input type="hidden" name="id_campeonato" value="<?= $idCampeonato ?>">
                     <input type="hidden" name="id_categoria" value="<?= $idCategoria ?>">

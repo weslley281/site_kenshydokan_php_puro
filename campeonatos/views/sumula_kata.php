@@ -16,7 +16,7 @@ if (!$categoria) {
     exit;
 }
 $idCampeonato = (int)$categoria['id_campeonato'];
-$inscricoes = (new Inscricao())->buscarPorCampeonato($idCampeonato, $idCategoria);
+$inscricoes = (new Inscricao())->buscarPorCategoria($idCategoria);
 $kataModel = new SumulaKata();
 $ranking = $kataModel->obterRanking($idCategoria, 1);
 $rankingDesempate = $kataModel->obterRanking($idCategoria, 2);
@@ -53,7 +53,7 @@ function campoNotas(): void {
                 <?php if (empty($inscricoes)): ?>
                     <p class="text-muted mb-0">Nenhum atleta liberado nesta categoria.</p>
                 <?php else: ?>
-                <form action="../controllers/sumulaKataController.php" method="POST" class="form-notas"><?= csrfCampo() ?>
+                <form action="../controllers/sumulaKataController.php" method="POST" class="form-notas">
                     <input type="hidden" name="tipo" value="lancar_notas">
                     <input type="hidden" name="id_campeonato" value="<?= $idCampeonato ?>">
                     <input type="hidden" name="id_categoria" value="<?= $idCategoria ?>">
@@ -104,10 +104,10 @@ function campoNotas(): void {
                     <li class="list-group-item d-flex align-items-center gap-3 py-3">
                         <span class="fs-4" style="width:2rem"><?= $medalhas[$i] ?? ($i + 1) . 'º' ?></span>
                         <div class="flex-fill">
-                            <strong><?= htmlspecialchars($r['nome_atleta']) ?></strong><br>
+                            <strong><?= htmlspecialchars($r['nome_atleta_snapshot']) ?></strong><br>
                             <small class="text-muted"><?= htmlspecialchars($r['kata_nome'] ?: '') ?></small>
                         </div>
-                        <span class="fs-4 fw-bold"><?= number_format((float)$r['media_final'], 2, ',', '') ?></span>
+                        <span class="fs-4 fw-bold"><?= number_format((float)$r['media_nota'], 2, ',', '') ?></span>
                     </li>
                 <?php endforeach; ?>
                 </ul>
@@ -119,14 +119,14 @@ function campoNotas(): void {
             <summary class="card-header py-3">Deu empate? Lançar desempate</summary>
             <div class="card-body">
                 <p class="text-muted">No desempate o atleta apresenta um <strong>kata diferente</strong>.</p>
-                <form action="../controllers/sumulaKataController.php" method="POST" class="form-notas"><?= csrfCampo() ?>
+                <form action="../controllers/sumulaKataController.php" method="POST" class="form-notas">
                     <input type="hidden" name="tipo" value="desempate">
                     <input type="hidden" name="id_campeonato" value="<?= $idCampeonato ?>">
                     <input type="hidden" name="id_categoria" value="<?= $idCategoria ?>">
                     <select name="id_inscricao" class="form-select mb-2" required aria-label="Atleta empatado">
                         <option value="">Atleta empatado...</option>
                         <?php foreach ($ranking as $rk): ?>
-                            <option value="<?= $rk['id_inscricao'] ?>"><?= htmlspecialchars($rk['nome_atleta']) ?> (<?= number_format((float)$rk['media_final'], 2, ',', '') ?>)</option>
+                            <option value="<?= $rk['id_inscricao'] ?>"><?= htmlspecialchars($rk['nome_atleta_snapshot']) ?> (<?= number_format((float)$rk['media_nota'], 2, ',', '') ?>)</option>
                         <?php endforeach; ?>
                     </select>
                     <input type="text" name="kata_nome" class="form-control mb-2" list="listaKatas" placeholder="Novo kata" required aria-label="Novo kata">
@@ -139,7 +139,7 @@ function campoNotas(): void {
                 <?php if (!empty($rankingDesempate)): ?>
                     <hr>
                     <?php foreach ($rankingDesempate as $i => $rd): ?>
-                        <div class="d-flex justify-content-between"><span><?= $i + 1 ?>º <?= htmlspecialchars($rd['nome_atleta']) ?></span><strong><?= number_format((float)$rd['media_final'], 2, ',', '') ?></strong></div>
+                        <div class="d-flex justify-content-between"><span><?= $i + 1 ?>º <?= htmlspecialchars($rd['nome_atleta_snapshot']) ?></span><strong><?= number_format((float)$rd['media_nota'], 2, ',', '') ?></strong></div>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </div>

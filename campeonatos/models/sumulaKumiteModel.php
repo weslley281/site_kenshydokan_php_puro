@@ -114,7 +114,27 @@ class SumulaKumite {
      * Motor de Regras Oficiais de Kumite Kenshydokan
      */
     public function avaliarRegrasKumite(array $sumula): array {
-        // A luta só termina antecipadamente quando um atleta soma 3 pontos.
+        $hansokuAka = !empty($sumula['hansoku_make_aka']);
+        $hansokuShiro = !empty($sumula['hansoku_make_shiro']);
+
+        if ($hansokuAka && !$hansokuShiro) {
+            return [
+                'finalizada' => true,
+                'vencedor_lado' => 'shiro',
+                'forma_vitoria' => 'hansoku_make',
+                'motivo' => 'Desclassificação imediata do AKA (Hansoku-make).'
+            ];
+        }
+        if ($hansokuShiro && !$hansokuAka) {
+            return [
+                'finalizada' => true,
+                'vencedor_lado' => 'aka',
+                'forma_vitoria' => 'hansoku_make',
+                'motivo' => 'Desclassificação imediata do SHIRO (Hansoku-make).'
+            ];
+        }
+
+        // Hansoku-make encerra o combate antes das regras de pontuação.
         if ((float)$sumula['pontos_aka'] >= 3.0) {
             return [
                 'finalizada' => true,

@@ -31,8 +31,6 @@ $tatameModel = new Tatame();
 
 // Endpoint AJAX: Eventos em tempo real da súmula
 if (isset($_GET['acao']) && $_GET['acao'] === 'evento') {
-    csrfExigir('', true);
-    exigirPerfil(['mesario'], '', true);
     header('Content-Type: application/json; charset=utf-8');
 
     $idLuta = (int)($_POST['id_luta'] ?? 0);
@@ -41,6 +39,11 @@ if (isset($_GET['acao']) && $_GET['acao'] === 'evento') {
 
     if (!$luta || !$sumula) {
         echo json_encode(['success' => false, 'error' => 'Luta ou súmula não encontrada.']);
+        exit;
+    }
+    if ($luta['status'] === 'concluida') {
+        http_response_code(409);
+        echo json_encode(['success' => false, 'error' => 'Esta luta já terminou.']);
         exit;
     }
 
@@ -185,24 +188,45 @@ if (isset($_GET['acao']) && $_GET['acao'] === 'evento') {
         ]);
     }
 
-    // A tela confirma o vencedor após o mesário revisar a avaliação automática.
     $avaliacao = $sumulaModel->avaliarRegrasKumite($sumula);
+    $lutaFinalizada = false;
+    $nomeVencedor = null;
+    if ($tipo === 'hansoku_make' && !empty($avaliacao['finalizada'])) {
+        $ladoVencedor = $avaliacao['vencedor_lado'];
+        $idVencedor = ($ladoVencedor === 'aka')
+            ? (int)$luta['id_inscricao_aka']
+            : (int)$luta['id_inscricao_shiro'];
+
+        if ($idVencedor <= 0) {
+            http_response_code(409);
+            echo json_encode(['success' => false, 'error' => 'Não foi possível identificar o atleta vencedor da desclassificação.']);
+            exit;
+        }
+
+        $nomeVencedor = $ladoVencedor === 'aka' ? $luta['nome_aka'] : $luta['nome_shiro'];
+        $sumula['vencedor_id'] = $idVencedor;
+        $sumula['motivo_encerramento'] = $avaliacao['motivo'];
+        $lutaModel->definirVencedor($idLuta, $idVencedor, $avaliacao['forma_vitoria']);
+        if (!empty($luta['id_tatame'])) {
+            $tatameModel->atualizarStatus((int)$luta['id_tatame'], 'disponivel', null);
+        }
+        $lutaFinalizada = true;
+    }
     $sumulaModel->atualizarPlacar((int)$sumula['id_sumula'], $sumula);
 
     echo json_encode([
         'success' => true,
         'sumula' => $sumula,
         'avaliacao' => $avaliacao,
+        'luta_finalizada' => $lutaFinalizada,
+        'nome_vencedor' => $nomeVencedor,
         'eventos' => $sumulaModel->buscarEventos($idLuta)
     ]);
     exit;
 }
 
 // Finalização manual ou decisão oficial dos árbitros (Hantei / Pontos)
-include_once __DIR__ . "/csrfHelper.php";
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    csrfExigir('../views/inicio.php');
-    exigirPerfil(['mesario']);
     $tipo = $_POST["tipo"] ?? "";
     $idLuta = (int)($_POST["id_luta"] ?? 0);
 
