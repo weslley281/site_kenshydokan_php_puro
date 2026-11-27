@@ -113,6 +113,183 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             } else {
                 exibirMensagemEredirecionar(MSG_ERRO, '../views/gerenciamento_dojo/index.php?pagina=financeiro');
             }
+        } elseif ($tipo === "criar_curso_presencial") {
+            include_once "../models/cursoPresencialModel.php";
+            $cursoPresencialModel = new CursoPresencialModel();
+
+            $titulo = trim($_POST["titulo"] ?? "");
+            $descricao = trim($_POST["descricao"] ?? "");
+            $ministrante = trim($_POST["ministrante"] ?? "");
+            $local = trim($_POST["local"] ?? "");
+            $total_aulas = intval($_POST["total_aulas"] ?? 1);
+            $carga_horaria = intval($_POST["carga_horaria"] ?? 4);
+            $valor = floatval($_POST["valor"] ?? 0);
+            $data_inicio = $_POST["data_inicio"] ?? date('Y-m-d');
+            $data_fim = !empty($_POST["data_fim"]) ? $_POST["data_fim"] : null;
+
+            if (empty($titulo) || empty($ministrante)) {
+                exibirMensagemEredirecionar("Título e Ministrante são obrigatórios.", '../views/gerenciamento_dojo/index.php?pagina=chamada');
+            }
+
+            if ($cursoPresencialModel->criarCursoPresencial($titulo, $descricao, $ministrante, $local, $total_aulas, $carga_horaria, $valor, $data_inicio, $data_fim)) {
+                exibirMensagemEredirecionar("Curso presencial criado com sucesso!", '../views/gerenciamento_dojo/index.php?pagina=chamada');
+            } else {
+                exibirMensagemEredirecionar(MSG_ERRO, '../views/gerenciamento_dojo/index.php?pagina=chamada');
+            }
+        } elseif ($tipo === "editar_curso_presencial") {
+            include_once "../models/cursoPresencialModel.php";
+            $cursoPresencialModel = new CursoPresencialModel();
+
+            $id_curso = intval($_POST["id_curso_presencial"] ?? 0);
+            $titulo = trim($_POST["titulo"] ?? "");
+            $descricao = trim($_POST["descricao"] ?? "");
+            $ministrante = trim($_POST["ministrante"] ?? "");
+            $local = trim($_POST["local"] ?? "");
+            $total_aulas = intval($_POST["total_aulas"] ?? 1);
+            $carga_horaria = intval($_POST["carga_horaria"] ?? 4);
+            $valor = floatval($_POST["valor"] ?? 0);
+            $data_inicio = $_POST["data_inicio"] ?? date('Y-m-d');
+            $data_fim = !empty($_POST["data_fim"]) ? $_POST["data_fim"] : null;
+            $status = $_POST["status"] ?? 'aberto';
+
+            if ($id_curso <= 0 || empty($titulo) || empty($ministrante)) {
+                exibirMensagemEredirecionar("Dados inválidos para edição do curso presencial.", '../views/gerenciamento_dojo/index.php?pagina=chamada');
+            }
+
+            if ($cursoPresencialModel->atualizarCursoPresencial($id_curso, $titulo, $descricao, $ministrante, $local, $total_aulas, $carga_horaria, $valor, $data_inicio, $data_fim, $status)) {
+                exibirMensagemEredirecionar("Curso presencial atualizado com sucesso!", '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso);
+            } else {
+                exibirMensagemEredirecionar(MSG_ERRO, '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso);
+            }
+        } elseif ($tipo === "excluir_curso_presencial") {
+            include_once "../models/cursoPresencialModel.php";
+            $cursoPresencialModel = new CursoPresencialModel();
+            $id_curso = intval($_POST["id_curso_presencial"] ?? 0);
+
+            if ($id_curso > 0 && $cursoPresencialModel->excluirCursoPresencial($id_curso)) {
+                exibirMensagemEredirecionar("Curso presencial excluído com sucesso!", '../views/gerenciamento_dojo/index.php?pagina=chamada');
+            } else {
+                exibirMensagemEredirecionar(MSG_ERRO, '../views/gerenciamento_dojo/index.php?pagina=chamada');
+            }
+        } elseif ($tipo === "inscrever_filiado_curso") {
+            include_once "../models/cursoPresencialModel.php";
+            $cursoPresencialModel = new CursoPresencialModel();
+            $id_curso = intval($_POST["id_curso_presencial"] ?? 0);
+            $id_filiado = intval($_POST["id_filiado"] ?? 0);
+
+            if ($id_curso > 0 && $id_filiado > 0) {
+                if ($cursoPresencialModel->inscreverFiliado($id_curso, $id_filiado)) {
+                    exibirMensagemEredirecionar("Atleta inscrito no curso com sucesso!", '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso . '&tab=inscritos');
+                } else {
+                    exibirMensagemEredirecionar("Erro ao inscrever atleta. Verifique se já não está inscrito.", '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso . '&tab=inscritos');
+                }
+            } else {
+                exibirMensagemEredirecionar("Selecione um atleta filiado válido.", '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso . '&tab=inscritos');
+            }
+        } elseif ($tipo === "remover_filiado_curso") {
+            include_once "../models/cursoPresencialModel.php";
+            $cursoPresencialModel = new CursoPresencialModel();
+            $id_curso = intval($_POST["id_curso_presencial"] ?? 0);
+            $id_filiado = intval($_POST["id_filiado"] ?? 0);
+
+            if ($id_curso > 0 && $id_filiado > 0 && $cursoPresencialModel->removerInscricao($id_curso, $id_filiado)) {
+                exibirMensagemEredirecionar("Inscrição removida com sucesso!", '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso . '&tab=inscritos');
+            } else {
+                exibirMensagemEredirecionar(MSG_ERRO, '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso . '&tab=inscritos');
+            }
+        } elseif ($tipo === "encerrar_curso_presencial") {
+            include_once "../models/cursoPresencialModel.php";
+            $cursoPresencialModel = new CursoPresencialModel();
+            $id_curso = intval($_POST["id_curso_presencial"] ?? 0);
+
+            if ($id_curso <= 0) {
+                exibirMensagemEredirecionar("Curso presencial inválido.", '../views/gerenciamento_dojo/index.php?pagina=chamada');
+            }
+
+            $resultado = $cursoPresencialModel->encerrarCursoEGerarCertificados($id_curso);
+            if ($resultado['sucesso']) {
+                $msg = "Curso encerrado com sucesso! " . $resultado['total_aptos'] . " atletas atingiram média de presença >= 70% e tiveram certificados emitidos automaticamente via FPDF (" . $resultado['total_reprovados'] . " reprovados por frequência).";
+                exibirMensagemEredirecionar($msg, '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso);
+            } else {
+                exibirMensagemEredirecionar("Erro ao encerrar curso: " . $resultado['erro'], '../views/gerenciamento_dojo/index.php?pagina=chamada&id_curso_presencial=' . $id_curso);
+            }
+        } elseif ($tipo === "gerar_cobranca_stripe") {
+            include_once "../models/stripeHelper.php";
+            $descricao = trim($_POST["descricao"] ?? "");
+            $valor = floatval($_POST["valor"] ?? 0);
+            $email = trim($_POST["email"] ?? "");
+            $nome = trim($_POST["nome"] ?? "");
+            $telefone = trim($_POST["telefone"] ?? "");
+            $enviar_email = isset($_POST["enviar_email"]) && $_POST["enviar_email"] === "1";
+            $origem = $_POST["origem"] ?? "cobrancas_stripe";
+
+            if (empty($descricao) || $valor <= 0) {
+                exibirMensagemEredirecionar("Informe uma descrição e um valor maior que zero.", '../views/gerenciamento_dojo/index.php?pagina=' . $origem);
+            }
+
+            $resultado = StripeHelper::criarCheckoutSession($descricao, $valor, $email);
+            if ($resultado['sucesso']) {
+                $_SESSION["stripe_link"] = $resultado['url'];
+                $_SESSION["stripe_valor"] = $valor;
+                $_SESSION["stripe_descricao"] = $descricao;
+                $_SESSION["stripe_destinatario"] = !empty($nome) ? $nome : $email;
+                $_SESSION["stripe_telefone"] = $telefone;
+
+                // Tenta envio por e-mail se solicitado e se houver e-mail
+                if ($enviar_email && !empty($email)) {
+                    $assunto = "WKKA / Kenshydokan - Cobrança: " . $descricao;
+                    $msg_email = "Olá " . (!empty($nome) ? $nome : '') . ",\n\n";
+                    $msg_email .= "Uma nova fatura/cobrança institucional foi gerada para você:\n\n";
+                    $msg_email .= "Descrição: " . $descricao . "\n";
+                    $msg_email .= "Valor: R$ " . number_format($valor, 2, ',', '.') . "\n\n";
+                    $msg_email .= "Para efetuar o pagamento de forma segura via Stripe (Cartão, PIX ou Boleto), acesse o link abaixo:\n";
+                    $msg_email .= $resultado['url'] . "\n\n";
+                    $msg_email .= "Atenciosamente,\nDiretoria do Instituto Kenshydokan / WKKA";
+                    
+                    $headers = "From: no-reply@kenshydokan.org.br\r\n";
+                    $headers .= "Reply-To: institutokenshydokan@gmail.com\r\n";
+                    $headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
+                    @mail($email, $assunto, $msg_email, $headers);
+                }
+
+                $_SESSION["msg_sucesso"] = "Cobrança Stripe gerada com sucesso! Você pode copiar o link ou enviar diretamente pelo WhatsApp.";
+                header("Location: ../views/gerenciamento_dojo/index.php?pagina=" . $origem);
+                exit();
+            } else {
+                exibirMensagemEredirecionar("Falha ao gerar cobrança no Stripe: " . $resultado['erro'], '../views/gerenciamento_dojo/index.php?pagina=' . $origem);
+            }
+        } elseif ($tipo === "gerar_stripe_mensalidade") {
+            include_once "../models/stripeHelper.php";
+            $id_mensalidade = intval($_POST["id_mensalidade"] ?? 0);
+            $mensalidade = $mensalidadeModel->buscarMensalidadePorId($id_mensalidade);
+
+            if ($mensalidade) {
+                $filiadoModelRepo = new FiliadoModel();
+                $filiado_obj = $filiadoModelRepo->buscarFiliadoPorId($mensalidade['id_filiado']);
+                $nome_filiado = $filiado_obj ? $filiado_obj->getNome() : 'Atleta Filiado';
+                $email_filiado = $filiado_obj ? $filiado_obj->getEmail() : '';
+                $telefone_filiado = $filiado_obj ? $filiado_obj->getTelefone() : '';
+
+                $descricao = "Anuidade/Mensalidade - " . $nome_filiado . " (Ref: " . $mensalidade['referencia'] . ")";
+                $valor = floatval($mensalidade['valor']);
+
+                $resultado = StripeHelper::criarCheckoutSession($descricao, $valor, $email_filiado);
+                if ($resultado['sucesso']) {
+                    $mensalidadeModel->salvarStripeLink($id_mensalidade, $resultado['url']);
+                    $_SESSION["stripe_link"] = $resultado['url'];
+                    $_SESSION["stripe_valor"] = $valor;
+                    $_SESSION["stripe_descricao"] = $descricao;
+                    $_SESSION["stripe_destinatario"] = $nome_filiado;
+                    $_SESSION["stripe_telefone"] = $telefone_filiado;
+                    $_SESSION["msg_sucesso"] = "Link de pagamento Stripe gerado com sucesso para a fatura!";
+                    header("Location: ../views/gerenciamento_dojo/index.php?pagina=mensalidades&referencia=" . $mensalidade['referencia']);
+                    exit();
+                } else {
+                    exibirMensagemEredirecionar("Falha ao gerar link Stripe: " . $resultado['erro'], '../views/gerenciamento_dojo/index.php?pagina=mensalidades');
+                }
+            } else {
+                exibirMensagemEredirecionar("Fatura não encontrada.", '../views/gerenciamento_dojo/index.php?pagina=mensalidades');
+            }
         }
     } else {
         exibirMensagemEredirecionar("Lançamento inválido.", '../views/gerenciamento_dojo/index.php');

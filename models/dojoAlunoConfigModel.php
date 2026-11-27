@@ -55,12 +55,11 @@ class DojoAlunoConfigModel
         }
     }
 
-    public function listarAlunosConfig(): array
+    public function listarAlunosConfig($filtro_status = null): array
     {
         $alunos = [];
-        // Seleciona todos os filiados confirmados, faz LEFT JOIN com dojo_alunos_config e calcula o status financeiro dinamicamente
         $query = "
-            SELECT f.id_filiado, f.nome, f.telefone, f.email, g.graduacao,
+            SELECT f.id_filiado, f.nome, f.telefone, f.email, f.dojo, g.graduacao,
                    COALESCE(c.valor_mensalidade, 100.00) AS valor_mensalidade,
                    COALESCE(c.dia_vencimento, 10) AS dia_vencimento,
                    CASE 
@@ -84,7 +83,12 @@ class DojoAlunoConfigModel
 
         $resultado = $this->conexao->query($query);
         if ($resultado) {
-            $alunos = $resultado->fetch_all(MYSQLI_ASSOC);
+            while ($row = $resultado->fetch_assoc()) {
+                if ($filtro_status !== null && $filtro_status !== '' && $row['status_aluno'] !== $filtro_status) {
+                    continue;
+                }
+                $alunos[] = $row;
+            }
             $resultado->free();
         }
         return $alunos;

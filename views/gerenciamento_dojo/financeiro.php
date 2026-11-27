@@ -53,12 +53,17 @@ $movimentacoes = $financeiroModel->buscarMovimentacoesMes($referencia);
                 $text_color = 'text-danger';
               }
 
-              // Tradução de categoria
+              // Tradução de categoria institucional
               $cat_label = 'Outros';
-              if ($m['categoria'] == 'mensalidade') $cat_label = 'Mensalidade';
-              elseif ($m['categoria'] == 'aluguel') $cat_label = 'Aluguel';
-              elseif ($m['categoria'] == 'luz') $cat_label = 'Água/Luz/Net';
-              elseif ($m['categoria'] == 'equipamentos') $cat_label = 'Equipamentos';
+              if ($m['categoria'] == 'mensalidade') $cat_label = 'Anuidade / Filiação';
+              elseif ($m['categoria'] == 'curso_presencial') $cat_label = 'Curso Presencial';
+              elseif ($m['categoria'] == 'exame_faixa') $cat_label = 'Exame de Faixa';
+              elseif ($m['categoria'] == 'campeonato') $cat_label = 'Campeonato';
+              elseif ($m['categoria'] == 'aluguel') $cat_label = 'Sede / Aluguel';
+              elseif ($m['categoria'] == 'luz') $cat_label = 'Água/Luz/Internet';
+              elseif ($m['categoria'] == 'equipamentos') $cat_label = 'Tatames / Materiais';
+              elseif ($m['categoria'] == 'honorarios') $cat_label = 'Professores / Diárias';
+              elseif ($m['categoria'] == 'doacao') $cat_label = 'Doação / Patrocínio';
             ?>
               <tr>
                 <td class="align-middle text-dark small"><?php echo date("d/m/Y", strtotime($m['data_movimentacao'])); ?></td>

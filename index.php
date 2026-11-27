@@ -25,6 +25,8 @@ $migration->criarTabelaCertificadosUpload();
 $migration->criarTabelaArtesMarciais();
 $migration->criarTabelaFiliadosGraduacoes();
 $migration->criarTabelaListaPresenca();
+$migration->criarTabelaCursosPresenciais();
+$migration->criarTabelaCursosPresenciaisInscricoes();
 $migration->criarTabelaDocumentos();
 
 header("Location: views/inicio.php");

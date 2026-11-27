@@ -42,7 +42,7 @@ $active_page = basename($_SERVER['PHP_SELF']);
                             <i class="fa-solid fa-screwdriver-wrench mr-2 <?php echo ($active_page == 'admin.php') ? '' : 'text-danger'; ?>"></i> Administrativo
                         </a>
                         <a href="../gerenciamento_dojo" class="list-group-item list-group-item-action <?php echo (strpos($_SERVER['REQUEST_URI'], 'gerenciamento_dojo') !== false) ? 'active' : ''; ?>">
-                            <i class="fa-solid fa-store mr-2 <?php echo (strpos($_SERVER['REQUEST_URI'], 'gerenciamento_dojo') !== false) ? '' : 'text-danger'; ?>"></i> Gerenciar Dojô
+                            <i class="fa-solid fa-landmark mr-2 <?php echo (strpos($_SERVER['REQUEST_URI'], 'gerenciamento_dojo') !== false) ? '' : 'text-danger'; ?>"></i> Finanças da Instituição
                         </a>
                         <a href="../cobrancas" class="list-group-item list-group-item-action <?php echo (strpos($_SERVER['REQUEST_URI'], 'cobrancas') !== false) ? 'active' : ''; ?>">
                             <i class="fa-solid fa-credit-card mr-2 <?php echo (strpos($_SERVER['REQUEST_URI'], 'cobrancas') !== false) ? '' : 'text-danger'; ?>"></i> Gerenciar Cobranças

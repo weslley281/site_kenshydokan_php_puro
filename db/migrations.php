@@ -367,13 +367,17 @@ class Migration
           `data_vencimento` DATE NOT NULL,
           `data_pagamento` DATE NULL,
           `status_pagamento` VARCHAR(20) NOT NULL DEFAULT 'pendente',
+          `stripe_payment_link` VARCHAR(500) NULL,
           FOREIGN KEY (`id_filiado`) REFERENCES `filiados` (`id_filiado`) ON DELETE CASCADE,
           UNIQUE KEY `filiado_referencia` (`id_filiado`, `referencia`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ";
 
         if ($this->conn->query($sql) === true) {
-            //echo "Tabela 'dojo_mensalidades' criada com sucesso!";
+            $checkCol = $this->conn->query("SHOW COLUMNS FROM `dojo_mensalidades` LIKE 'stripe_payment_link'");
+            if ($checkCol && $checkCol->num_rows == 0) {
+                $this->conn->query("ALTER TABLE `dojo_mensalidades` ADD COLUMN `stripe_payment_link` VARCHAR(500) NULL AFTER `status_pagamento`");
+            }
         } else {
             echo "Erro ao criar tabela de mensalidades: " . $this->conn->error;
         }
@@ -527,7 +531,8 @@ class Migration
         CREATE TABLE IF NOT EXISTS lista_presenca (
             id INT AUTO_INCREMENT PRIMARY KEY,
             id_filiado INT NOT NULL,
-            id_arte INT NOT NULL,
+            id_arte INT NULL,
+            id_curso_presencial INT NULL,
             data_presenca DATE NOT NULL,
             status CHAR(1) NOT NULL,
             conteudo_aula TEXT,
@@ -535,9 +540,59 @@ class Migration
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ";
         if ($this->conn->query($sql) === true) {
-            // Sucesso
+            $checkCursoPresencial = $this->conn->query("SHOW COLUMNS FROM lista_presenca LIKE 'id_curso_presencial'");
+            if ($checkCursoPresencial && $checkCursoPresencial->num_rows == 0) {
+                $this->conn->query("ALTER TABLE lista_presenca ADD COLUMN id_curso_presencial INT NULL AFTER id_arte");
+                $this->conn->query("ALTER TABLE lista_presenca MODIFY id_arte INT NULL");
+            }
         } else {
             echo "Erro ao criar tabela de lista_presenca: " . $this->conn->error;
+        }
+    }
+
+    public function criarTabelaCursosPresenciais()
+    {
+        $sql = "
+        CREATE TABLE IF NOT EXISTS cursos_presenciais (
+            id_curso_presencial INT AUTO_INCREMENT PRIMARY KEY,
+            titulo VARCHAR(255) NOT NULL,
+            descricao TEXT NULL,
+            ministrante VARCHAR(255) NOT NULL,
+            local VARCHAR(255) NULL,
+            total_aulas INT NOT NULL DEFAULT 1,
+            carga_horaria INT NOT NULL DEFAULT 4,
+            valor DECIMAL(10,2) DEFAULT 0.00,
+            data_inicio DATE NOT NULL,
+            data_fim DATE NULL,
+            status ENUM('aberto', 'em_andamento', 'encerrado', 'cancelado') DEFAULT 'aberto',
+            dataCriacao DATE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        ";
+        if ($this->conn->query($sql) === true) {
+            // Sucesso
+        } else {
+            echo "Erro ao criar tabela de cursos_presenciais: " . $this->conn->error;
+        }
+    }
+
+    public function criarTabelaCursosPresenciaisInscricoes()
+    {
+        $sql = "
+        CREATE TABLE IF NOT EXISTS cursos_presenciais_inscricoes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            id_curso_presencial INT NOT NULL,
+            id_filiado INT NOT NULL,
+            data_inscricao DATE NOT NULL,
+            certificado_gerado TINYINT(1) DEFAULT 0,
+            FOREIGN KEY (id_curso_presencial) REFERENCES cursos_presenciais(id_curso_presencial) ON DELETE CASCADE,
+            FOREIGN KEY (id_filiado) REFERENCES filiados(id_filiado) ON DELETE CASCADE,
+            UNIQUE KEY uk_curso_filiado (id_curso_presencial, id_filiado)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        ";
+        if ($this->conn->query($sql) === true) {
+            // Sucesso
+        } else {
+            echo "Erro ao criar tabela cursos_presenciais_inscricoes: " . $this->conn->error;
         }
     }
 

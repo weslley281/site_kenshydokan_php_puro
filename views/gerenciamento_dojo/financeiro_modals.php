@@ -39,13 +39,18 @@
 
           <div class="row">
             <div class="col-md-6 form-group mb-0">
-              <label for="categoria" class="text-secondary small font-weight-bold text-uppercase">Categoria</label>
+              <label for="categoria" class="text-secondary small font-weight-bold text-uppercase">Categoria Institucional</label>
               <select class="form-control form-control-lg bg-light border-0 shadow-sm" id="categoria" name="categoria" required>
-                <option value="mensalidade">Mensalidades</option>
-                <option value="aluguel">Aluguel do Dojo</option>
+                <option value="mensalidade">Anuidade / Filiação</option>
+                <option value="curso_presencial">Curso Presencial / Workshop</option>
+                <option value="exame_faixa">Exame de Graduação</option>
+                <option value="campeonato">Campeonato</option>
+                <option value="aluguel">Sede / Aluguel</option>
                 <option value="luz">Água / Luz / Internet</option>
-                <option value="equipamentos">Equipamentos</option>
-                <option value="outros">Outros</option>
+                <option value="equipamentos">Tatames / Equipamentos</option>
+                <option value="honorarios">Professores / Ministrantes</option>
+                <option value="doacao">Doação / Patrocínio</option>
+                <option value="outros">Outras Movimentações</option>
               </select>
             </div>
             <div class="col-md-6 form-group mb-0">

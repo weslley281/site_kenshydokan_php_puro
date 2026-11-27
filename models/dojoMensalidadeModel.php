@@ -116,6 +116,20 @@ class DojoMensalidadeModel
         }
     }
 
+    public function salvarStripeLink($id_mensalidade, $url): bool
+    {
+        try {
+            $stmt = $this->conexao->prepare("UPDATE dojo_mensalidades SET stripe_payment_link = ? WHERE id = ?");
+            $stmt->bind_param("si", $url, $id_mensalidade);
+            $resultado = $stmt->execute();
+            $stmt->close();
+            return $resultado;
+        } catch (Exception $e) {
+            error_log("Erro ao salvar link do stripe na mensalidade: " . $e->getMessage());
+            return false;
+        }
+    }
+
     public function gerarMensalidadesDoMes($referencia): array
     {
         $stats = ['criados' => 0, 'erros' => 0, 'pulados' => 0];

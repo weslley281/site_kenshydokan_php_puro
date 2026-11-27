@@ -8,9 +8,11 @@ class StripeHelper {
      * @param string $descricao Nome do produto / Descrição da cobrança
      * @param float $valorReais Valor total em Reais (ex: 60.00)
      * @param string $emailCliente E-mail do destinatário para pré-preenchimento
+     * @param string $customSuccessUrl URL customizada de sucesso
+     * @param string $customCancelUrl URL customizada de cancelamento
      * @return array Array contendo status (true/false), url de pagamento ou mensagem de erro
      */
-    public static function criarCheckoutSession($descricao, $valorReais, $emailCliente = '') {
+    public static function criarCheckoutSession($descricao, $valorReais, $emailCliente = '', $customSuccessUrl = null, $customCancelUrl = null) {
         $secretKey = defined('STRIPE_SECRET_KEY') ? STRIPE_SECRET_KEY : '';
 
         if (empty($secretKey) || $secretKey === 'sk_test_51PplaceholderSecretKey') {
@@ -34,8 +36,8 @@ class StripeHelper {
         $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
         $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
         
-        $successUrl = $protocolo . $host . '/views/perfil/perfil.php?pagamento=sucesso';
-        $cancelUrl = $protocolo . $host . '/views/perfil/perfil.php?pagamento=cancelado';
+        $successUrl = !empty($customSuccessUrl) ? $customSuccessUrl : ($protocolo . $host . '/views/perfil/perfil.php?pagamento=sucesso');
+        $cancelUrl = !empty($customCancelUrl) ? $customCancelUrl : ($protocolo . $host . '/views/perfil/perfil.php?pagamento=cancelado');
 
         // Dados da requisição
         $postFields = [

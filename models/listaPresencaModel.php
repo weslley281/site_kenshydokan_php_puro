@@ -145,6 +145,113 @@ class ListaPresencaModel
         }
     }
 
+    public function registrarChamadaCursoPresencial($id_curso_presencial, $data_presenca, $conteudo_aula, $filiadosStatus): bool
+    {
+        $this->conexao->begin_transaction();
+        try {
+            // Remove registros existentes daquele dia e daquele curso para evitar duplicatas
+            $stmtDel = $this->conexao->prepare("DELETE FROM lista_presenca WHERE id_curso_presencial = ? AND data_presenca = ?");
+            $stmtDel->bind_param("is", $id_curso_presencial, $data_presenca);
+            $stmtDel->execute();
+            $stmtDel->close();
+
+            // Insere os novos dados
+            $stmtIns = $this->conexao->prepare("
+                INSERT INTO lista_presenca (id_filiado, id_curso_presencial, data_presenca, status, conteudo_aula)
+                VALUES (?, ?, ?, ?, ?)
+            ");
+
+            foreach ($filiadosStatus as $id_filiado => $status) {
+                $stmtIns->bind_param("iisss", $id_filiado, $id_curso_presencial, $data_presenca, $status, $conteudo_aula);
+                $stmtIns->execute();
+            }
+            $stmtIns->close();
+
+            // Atualiza status do curso presencial para 'em_andamento' se ainda estiver 'aberto'
+            $stmtUpd = $this->conexao->prepare("UPDATE cursos_presenciais SET status = 'em_andamento' WHERE id_curso_presencial = ? AND status = 'aberto'");
+            $stmtUpd->bind_param("i", $id_curso_presencial);
+            $stmtUpd->execute();
+            $stmtUpd->close();
+
+            $this->conexao->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->conexao->rollback();
+            error_log("Erro ao registrar chamada de curso presencial: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function buscarChamadaPorDataECursoPresencial($id_curso_presencial, $data_presenca): array
+    {
+        try {
+            $stmt = $this->conexao->prepare("
+                SELECT id_filiado, status 
+                FROM lista_presenca 
+                WHERE id_curso_presencial = ? AND data_presenca = ?
+            ");
+            $stmt->bind_param("is", $id_curso_presencial, $data_presenca);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $lista = [];
+            while ($row = $result->fetch_assoc()) {
+                $lista[$row['id_filiado']] = $row['status'];
+            }
+            $stmt->close();
+            return $lista;
+        } catch (Exception $e) {
+            error_log("Erro ao buscar chamada por data e curso presencial: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    public function listarAulasRealizadasCursosPresenciais($id_curso_presencial = null): array
+    {
+        $where = $id_curso_presencial ? "WHERE p.id_curso_presencial = " . intval($id_curso_presencial) : "WHERE p.id_curso_presencial IS NOT NULL";
+        $query = "
+            SELECT 
+                p.id_curso_presencial, 
+                p.data_presenca, 
+                p.conteudo_aula, 
+                c.titulo AS curso_titulo,
+                c.total_aulas,
+                c.carga_horaria,
+                COUNT(p.id) AS total_alunos, 
+                SUM(CASE WHEN p.status = 'P' THEN 1 ELSE 0 END) AS total_presentes,
+                SUM(CASE WHEN p.status = 'F' THEN 1 ELSE 0 END) AS total_faltas
+            FROM lista_presenca p 
+            INNER JOIN cursos_presenciais c ON p.id_curso_presencial = c.id_curso_presencial 
+            {$where}
+            GROUP BY p.id_curso_presencial, p.data_presenca, p.conteudo_aula, c.titulo, c.total_aulas, c.carga_horaria
+            ORDER BY p.data_presenca DESC
+        ";
+        try {
+            $resultado = $this->conexao->query($query);
+            if ($resultado) {
+                $dados = $resultado->fetch_all(MYSQLI_ASSOC);
+                $resultado->free();
+                return $dados;
+            }
+        } catch (Exception $e) {
+            error_log("Erro ao listar aulas de cursos presenciais: " . $e->getMessage());
+        }
+        return [];
+    }
+
+    public function excluirAulaRealizadaCursoPresencial($id_curso_presencial, $data_presenca): bool
+    {
+        try {
+            $stmt = $this->conexao->prepare("DELETE FROM lista_presenca WHERE id_curso_presencial = ? AND data_presenca = ?");
+            $stmt->bind_param("is", $id_curso_presencial, $data_presenca);
+            $res = $stmt->execute();
+            $stmt->close();
+            return $res;
+        } catch (Exception $e) {
+            error_log("Erro ao excluir aula de curso presencial: " . $e->getMessage());
+            return false;
+        }
+    }
+
     public function listarAulasRealizadas(): array
     {
         $query = "
