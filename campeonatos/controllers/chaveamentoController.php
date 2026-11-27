@@ -19,10 +19,7 @@ if (!isset($_SESSION["id_usuario"])) {
     exibirMensagemEredirecionar("Acesso restrito.", "../views/login.php");
 }
 
-include_once __DIR__ . "/authHelper.php";
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    csrfExigir('../views/inicio.php');
-    exigirPerfil([]);
     $tipo = $_POST["tipo"] ?? "";
     $idCategoria = (int)($_POST["id_categoria"] ?? 0);
 
@@ -186,6 +183,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $stmtUp->execute();
                     $stmtUp->close();
                 }
+            }
+        }
+
+        // Byes são concluídos antes de os confrontos da próxima rodada existirem.
+        // Reaplica esses vencedores após criar os ponteiros para preencher a próxima luta.
+        foreach ($lutasPorRodada[1] as $idLuta) {
+            $luta = $lutaModel->buscarPorId($idLuta);
+            if ($luta && $luta['forma_vitoria'] === 'wo' && !empty($luta['id_vencedor'])) {
+                $lutaModel->definirVencedor(
+                    (int)$idLuta,
+                    (int)$luta['id_vencedor'],
+                    'wo'
+                );
             }
         }
 

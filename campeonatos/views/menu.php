@@ -39,7 +39,6 @@ $itensMenu = [
     ['num' => 4, 'icone' => 'fa-weight-scale', 'texto' => 'Pesagem',           'link' => "pesagem.php?id=$cid",     'etapa' => 'pesagem', 'paginas' => ['pesagem.php'], 'precisaCamp' => true],
     ['num' => 5, 'icone' => 'fa-hand-fist',    'texto' => 'Lutas',             'link' => "chaves.php?id=$cid",      'etapa' => 'lutas', 'paginas' => ['chaves.php', 'ver_chave.php', 'sumula_kata.php', 'sumula_tameshiwari.php', 'tatames.php', 'painel_tatame.php'], 'precisaCamp' => true],
     ['num' => 6, 'icone' => 'fa-medal',        'texto' => 'Resultados',        'link' => "resultados.php?id=$cid",  'etapa' => 'resultados', 'paginas' => ['resultados.php'], 'precisaCamp' => true],
-    ['num' => 7, 'icone' => 'fa-certificate',  'texto' => 'Certificados',      'link' => "certificados.php?id=$cid", 'etapa' => 'certificados', 'paginas' => ['certificados.php'], 'precisaCamp' => true],
 ];
 ?>
 <!DOCTYPE html>
@@ -96,9 +95,6 @@ $itensMenu = [
         <div class="sidebar-footer">
             <?php if ($campAtual): ?>
                 <a href="mais_opcoes.php?id=<?= $cid ?>"><i class="fas fa-ellipsis me-2"></i>Mais opções</a>
-            <?php endif; ?>
-            <?php if (nivelAtual() === 'admin'): ?>
-                <a href="usuarios.php" class="<?= $paginaAtual === 'usuarios.php' ? 'active' : '' ?>"><i class="fas fa-users-gear me-2"></i>Usuários</a>
             <?php endif; ?>
             <?php if (isset($_SESSION['id_usuario'])): ?>
                 <a href="../controllers/sair.php"><i class="fas fa-right-from-bracket me-2"></i>Sair (<?= htmlspecialchars($nomeUsuario) ?>)</a>

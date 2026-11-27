@@ -113,7 +113,6 @@ $voltar = "ver_chave.php?id=" . (int)$luta['id_categoria'];
     <span class="d-none d-md-inline"><?= htmlspecialchars($luta['categoria_nome'] ?? '') ?> · Luta <?= (int)$luta['numero_luta'] ?></span>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-outline-info" id="btnNeWaza" onclick="ativarNeWaza()">Ativar Ne Waza (60 s)</button>
-        <button type="button" class="btn btn-info" id="btnPararNeWaza" onclick="pararNeWaza()" hidden>Parar Ne Waza e voltar à luta</button>
         <button type="button" class="btn btn-outline-light" id="btnDesfazer" onclick="desfazer()" disabled><i class="fas fa-rotate-left"></i> Desfazer último</button>
         <button type="button" class="btn btn-warning" id="btnTerminar" onclick="perguntarVencedor('Confirme o resultado.')"><i class="fas fa-flag-checkered"></i> Confirmar resultado</button>
     </div>
@@ -138,7 +137,7 @@ $voltar = "ver_chave.php?id=" . (int)$luta['id_categoria'];
 <div class="modal fade" id="modalVencedor" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-            <form method="POST" action="../controllers/sumulaKumiteController.php"><?= csrfCampo() ?>
+            <form method="POST" action="../controllers/sumulaKumiteController.php">
                 <input type="hidden" name="tipo" value="finalizar_luta">
                 <input type="hidden" name="id_luta" value="<?= $idLuta ?>">
                 <input type="hidden" name="tempo_decorrido_segundos" id="tempoFinalLuta" value="<?= (int)$sumula['tempo_decorrido_segundos'] ?>">
@@ -228,8 +227,6 @@ function desenharPlacar() {
     document.getElementById('btnDesfazer').disabled = historico.length === 0 || terminada || eventoPendente;
     document.getElementById('btnDesfazerModal').disabled = historico.length === 0 || terminada || eventoPendente;
     document.getElementById('btnNeWaza').disabled = terminada || aguardandoVencedor || newazaAtivo || eventoPendente;
-    document.getElementById('btnPararNeWaza').hidden = !newazaAtivo;
-    document.getElementById('btnPararNeWaza').disabled = terminada || aguardandoVencedor || eventoPendente;
     document.querySelectorAll('.botoes .btn').forEach(function (b) {
         b.disabled = terminada || aguardandoVencedor || eventoPendente;
     });
@@ -328,7 +325,6 @@ function enviar(tipo, lado, silencioso, extra) {
         request.open('POST', url, true);
         request.timeout = 15000;
         request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8');
-        request.setRequestHeader('X-CSRF-Token', '<?= csrfToken() ?>');
         request.onreadystatechange = function () {
             if (request.readyState !== XMLHttpRequest.DONE || finalizado) return;
 
@@ -365,6 +361,15 @@ function enviar(tipo, lado, silencioso, extra) {
                 aguardandoVencedor = false;
             } else if (['wazaari', 'ippon', 'shido', 'chui', 'saida', 'hansoku_make'].indexOf(tipo) >= 0) {
                 historico.push({ tipo: tipo, lado: lado });
+            }
+            if (resposta.luta_finalizada) {
+                terminada = true;
+                pararRelogio();
+                document.getElementById('fimTitulo').textContent = 'Luta encerrada por desclassificação';
+                document.getElementById('fimMotivo').textContent = 'Vencedor: ' + resposta.nome_vencedor + '. ' + resposta.avaliacao.motivo;
+                desenharPlacar();
+                new bootstrap.Modal(document.getElementById('modalFim')).show();
+                return;
             }
             desenharPlacar();
             if (resposta.avaliacao && resposta.avaliacao.finalizada) {
@@ -418,14 +423,6 @@ function ativarNeWaza() {
     enviar('tempo', 'geral', true);
     desenharRelogio();
     desenharPlacar();
-}
-
-function pararNeWaza() {
-    if (terminada || aguardandoVencedor || eventoPendente || !newazaAtivo) return;
-    newazaAtivo = false;
-    desenharRelogio();
-    desenharPlacar();
-    alternarRelogio();
 }
 
 function abrirPenalidade(lado) {
@@ -487,7 +484,7 @@ function iniciarGolden() {
 desenharRelogio();
 desenharPlacar();
 if (terminada) {
-    document.querySelectorAll('.botoes .btn, #btnRelogio, #btnTerminar, #btnNeWaza, #btnPararNeWaza, #btnDesfazer, #btnDesfazerModal').forEach(function (b) { b.disabled = true; });
+    document.querySelectorAll('.botoes .btn, #btnRelogio, #btnTerminar, #btnNeWaza, #btnDesfazer, #btnDesfazerModal').forEach(function (b) { b.disabled = true; });
     document.getElementById('fimTitulo').textContent = 'Esta luta já terminou';
     document.getElementById('fimMotivo').textContent = <?= json_encode($luta['nome_vencedor'] ? 'Vencedor: ' . $luta['nome_vencedor'] : '') ?>;
     new bootstrap.Modal(document.getElementById('modalFim')).show();

@@ -16,7 +16,7 @@ class Classificacao {
     }
 
     public function buscarPorCategoria(int $idCategoria): array {
-        $sql = "SELECT
+        $sql = "SELECT 
                     c.*,
                     i.nome_atleta_snapshot AS nome_atleta,
                     i.dojo_snapshot AS dojo,
@@ -50,32 +50,6 @@ class Classificacao {
                 WHERE c.id_campeonato = ? AND c.medalha != 'nenhuma'
                 GROUP BY i.dojo_snapshot
                 ORDER BY ouro DESC, prata DESC, bronze DESC, total_medalhas DESC";
-
-        $stmt = $this->conexao->prepare($sql);
-        $stmt->bind_param("i", $idCampeonato);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $lista = [];
-        while ($row = $res->fetch_assoc()) {
-            $lista[] = $row;
-        }
-        $stmt->close();
-        return $lista;
-    }
-
-    public function obterQuadroMedalhasAtletas(int $idCampeonato): array {
-        $sql = "SELECT
-                    i.id_filiado,
-                    MAX(i.nome_atleta_snapshot) AS atleta,
-                    SUM(CASE WHEN c.medalha = 'ouro' THEN 1 ELSE 0 END) AS ouro,
-                    SUM(CASE WHEN c.medalha = 'prata' THEN 1 ELSE 0 END) AS prata,
-                    SUM(CASE WHEN c.medalha = 'bronze' THEN 1 ELSE 0 END) AS bronze,
-                    COUNT(c.id_classificacao) AS total_medalhas
-                FROM campeonato_classificacao c
-                JOIN campeonato_inscricoes i ON c.id_inscricao = i.id_inscricao
-                WHERE c.id_campeonato = ? AND c.medalha != 'nenhuma'
-                GROUP BY i.id_filiado
-                ORDER BY ouro DESC, prata DESC, bronze DESC, total_medalhas DESC, atleta ASC";
 
         $stmt = $this->conexao->prepare($sql);
         $stmt->bind_param("i", $idCampeonato);
