@@ -253,6 +253,97 @@ $membros = [
     </div>
 </div>
 
+<!-- Seção Reconhecimento Oficial: Livro Grandes Mestres das Artes Marciais -->
+<div class="container mb-5">
+    <div class="card border-0 shadow-sm rounded-lg overflow-hidden bg-white">
+        <div class="row no-gutters">
+            <div class="col-lg-1 bg-dark text-white d-flex align-items-center justify-content-center p-4">
+                <i class="fa-solid fa-book-bookmark fa-3x d-none d-lg-block text-warning"></i>
+                <i class="fa-solid fa-book-bookmark fa-2x d-lg-none text-warning"></i>
+            </div>
+            <div class="col-lg-11 p-4 pl-lg-5">
+                <span class="badge badge-warning text-dark px-3 py-2 rounded-pill font-weight-bold text-uppercase mb-3" style="font-size: 0.75rem; letter-spacing: 1px;">
+                    <i class="fa-solid fa-crown mr-1"></i> Registro Histórico Nacional & Internacional
+                </span>
+                <h3 class="font-weight-bold text-dark mb-2">Livro Grandes Mestres das Artes Marciais do Brasil</h3>
+                <p class="text-muted font-italic mb-4" style="font-size: 0.95rem;">
+                    11ª Edição (2019) — Especial Américas | Bueno Editora | Autores: Fábio Amador Bueno & José Augusto Maciel Torres | Páginas 381 e 382
+                </p>
+
+                <p class="history-p">
+                    Em 2019, a história de dedicação do Shihan <strong>Jonas Teixeira de Andrade</strong> e a fundação do <strong>Karatê de Contato Kenshydokan</strong> foram eternizadas na conceituada enciclopédia marcial <em>"Grandes Mestres das Artes Marciais do Brasil - 11ª Edição (Especial Américas)"</em>. A obra documenta personalidades marcantes das artes marciais nas Américas, ressaltando o valor técnico, a integridade moral e a contribuição esportiva da Kenshydokan.
+                </p>
+
+                <div class="row my-4 align-items-center">
+                    <div class="col-md-3 text-center mb-3 mb-md-0">
+                        <img src="../img/livro_grandes_mestres_capa.jpg" alt="Capa Livro Grandes Mestres" class="img-fluid rounded shadow-sm border" style="max-height: 230px;">
+                    </div>
+                    <div class="col-md-9">
+                        <div class="border-left border-warning pl-3 bg-light py-3 pr-3 rounded-right" style="border-left-width: 4px !important;">
+                            <h5 class="font-weight-bold text-dark mb-2"><i class="fa-solid fa-quote-left text-warning mr-2"></i>Filosofia & Trajetória</h5>
+                            <p class="text-secondary mb-2 small" style="line-height: 1.7;">
+                                Conforme registrado na obra, Shihan Jonas iniciou aos seis anos de idade no projeto social escolar, graduou-se faixa preta de Karatê Goju-ryu e posteriormente aos 19 anos conquistou a preta de Kickboxing. Ao transferir-se para Campo Verde/MT, aprofundou-se no Judô, Pankration e Kenshi-kai com os mestres Fabiano Terueu e Clebinho, além de treinar com referências como Rizolin Gazarine, Francisco Melo (Kickboxing e Muay Thai Ajayan), Takashi Yamamura (Kyokushin) e Shinohara.
+                            </p>
+                            <p class="text-secondary mb-0 small font-italic" style="line-height: 1.6;">
+                                "As artes marciais são uma filosofia de vida e lhe ajudaram a se tornar uma pessoa mais humilde e evoluída."
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="font-weight-bold text-dark mt-4 mb-3"><i class="fa-solid fa-award text-danger mr-2"></i>Chancela e Reconhecimentos das Confederações:</h5>
+                <p class="history-p mb-3">
+                    A publicação detalha que o Shihan Jonas Andrade é reconhecido e diplomado pelas maiores entidades de combate do país:
+                </p>
+                <div class="row text-secondary mb-4">
+                    <div class="col-md-6 mb-2">
+                        <i class="fa-solid fa-certificate text-danger mr-2"></i><strong>CBKTE:</strong> Confederação Brasileira de Karate Tradicional Esportivo
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <i class="fa-solid fa-certificate text-danger mr-2"></i><strong>CBLC:</strong> Confederação Brasileira de Lutas de Contato
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <i class="fa-solid fa-certificate text-danger mr-2"></i><strong>CBKCT:</strong> Confederação Brasileira de Karate de Contato Teashidokan
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <i class="fa-solid fa-certificate text-danger mr-2"></i><strong>FBKFC:</strong> Federação Brasil de Karate Full Contact (onde obteve o 10º Dan e a titulação de Shihan pela criação do estilo)
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-lg-6 mb-4">
+                        <div class="card h-100 bg-light border-0 p-3 rounded">
+                            <h6 class="font-weight-bold text-dark mb-2"><i class="fa-solid fa-trophy text-warning mr-2"></i>Conquistas como Atleta no Livro:</h6>
+                            <ul class="list-unstyled small text-secondary mb-0" style="line-height: 1.8;">
+                                <li><i class="fa-solid fa-medal text-warning mr-2"></i>Mais de 78 pódios conquistados na carreira competitiva</li>
+                                <li><i class="fa-solid fa-check text-success mr-2"></i>Campeão Estadual de Karate de Contato (2007)</li>
+                                <li><i class="fa-solid fa-check text-success mr-2"></i>Campeão Regional de Karate (2009)</li>
+                                <li><i class="fa-solid fa-check text-success mr-2"></i>Campeão do Open Sul-Mato-Grossense de Judô (2010)</li>
+                                <li><i class="fa-solid fa-check text-success mr-2"></i>Campeão do Open Sul-Mato-Grossense de Kyokushin</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-lg-6 mb-4">
+                        <div class="card h-100 bg-light border-0 p-3 rounded">
+                            <h6 class="font-weight-bold text-dark mb-2"><i class="fa-solid fa-users text-danger mr-2"></i>Instrutores e Alunos Notáveis Citados (Pág. 382):</h6>
+                            <ul class="list-unstyled small text-secondary mb-0" style="line-height: 1.8;">
+                                <li><strong>Sensei Everson Jones Batista Leite:</strong> 3º Dan Karate de Contato Kenshydokan, 1º Dan Judô, 1º Dan Ju Jitsu Tradicional (Campeão Internacional no Chile)</li>
+                                <li><strong>Sensei Weslley Henrique Vieira Ferraz:</strong> 1º Dan Karate de Contato Kenshydokan, 1º Dan Judô, 2º Kyu Ju Jitsu Tradicional</li>
+                                <li><strong>Sensei Elyakin Vinicius Metteio:</strong> 2º Dan</li>
+                                <li><strong>Erick Wesley Bridi:</strong> 2º Kyu Karate de Contato Kenshydokan, 2º Kyu Ju Jitsu, 2º Kyu Judô</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="small text-muted mb-0">
+                    <i class="fa-solid fa-heart text-danger mr-1"></i> Agradecimento especial registrado no livro aos pais de Shihan Jonas, <strong>Lenirce Teixeira de Andrade</strong> e <strong>José Vieira de Andrade</strong>, e ao cunhado <strong>Valdeci Mariano</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Seção Reconhecimento Oficial -->
 <div class="container mb-5">
     <div class="card border-0 shadow-sm rounded-lg overflow-hidden bg-white">
@@ -369,6 +460,7 @@ $membros = [
         <div class="row">
             <?php
             $certificados_down = [
+                ['titulo' => 'Grandes Mestres das Artes Marciais (Capa Oficial)', 'imagem' => '../img/livro_grandes_mestres_capa.jpg'],
                 ['titulo' => 'Certificado de Representatividade da WKA', 'imagem' => '../img/certificado 1.jpeg'],
                 ['titulo' => 'Certificado de Homologação', 'imagem' => '../img/certificado 2.jpeg'],
                 ['titulo' => 'Certificado de Homologação Geral', 'imagem' => '../img/homologacao.jpeg'],

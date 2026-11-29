@@ -9,7 +9,7 @@ $filiadoRepo = new FiliadoModel();
 $presencaRepo = new ListaPresencaModel();
 
 $cursos = $cursoPresencialModel->listarTodos();
-$todosFiliados = $filiadoRepo->listarTodosFiliadosConfirmados();
+$todosFiliados = $filiadoRepo->listarFiliadosAtivos();
 
 $id_curso_presencial = isset($_GET['id_curso_presencial']) ? intval($_GET['id_curso_presencial']) : 0;
 // Se não tiver selecionado curso ainda mas existirem cursos cadastrados, pega o primeiro

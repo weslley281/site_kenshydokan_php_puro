@@ -2,7 +2,7 @@
 // views/gerenciamento_dojo/cobrancas_stripe.php
 include_once __DIR__ . "/../../models/filiadoModel.php";
 $filiadoModelRepo = new FiliadoModel();
-$listaFiliadosStripe = $filiadoModelRepo->listarTodosFiliadosConfirmados();
+$listaFiliadosStripe = $filiadoModelRepo->listarFiliadosAtivos();
 ?>
 
 <div class="row">

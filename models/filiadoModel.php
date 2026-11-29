@@ -393,10 +393,15 @@ class FiliadoModel
                    ) AS id_graduacao
             FROM filiados f 
             WHERE f.confirmacao = 'sim' 
-            ORDER BY f.id_filiado ASC
+            ORDER BY f.nome ASC
         ";
         $resultado = $this->conexao->query($query);
         return $resultado->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function listarTodosFiliadosConfirmados()
+    {
+        return $this->listarFiliadosAtivos();
     }
 
     public function listarTodosFiliadosCompleto()
