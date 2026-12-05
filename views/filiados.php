@@ -12,9 +12,30 @@ $filiadoModel = new FiliadoModel();
 ?>
 
 <div class="container mt-5">
-    <div class="text-center mb-5">
+    <div class="text-center mb-4">
         <h2 class="font-weight-bold text-dark mb-2">Filiados por Modalidade</h2>
         <p class="text-muted">Selecione uma arte marcial abaixo para ver a lista de filiados e suas respectivas graduações.</p>
+    </div>
+
+    <!-- Barra de Verificação Rápida de Certidão / ID -->
+    <div class="row justify-content-center mb-5">
+        <div class="col-lg-7 col-md-9">
+            <div class="card border-0 shadow-sm bg-white p-2 rounded-pill">
+                <form action="filiado.php" method="GET" class="d-flex align-items-center">
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-white border-0 pl-3"><i class="fa-solid fa-certificate text-danger"></i></span>
+                        </div>
+                        <input type="text" name="busca" class="form-control border-0" placeholder="Consultar por ID ou Código da Certidão (Ex: 152)..." required>
+                        <div class="input-group-append">
+                            <button type="submit" class="btn btn-danger font-weight-bold rounded-pill px-4 shadow-sm m-1">
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Verificar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Menu de Seleção de Arte Marcial -->
@@ -84,7 +105,12 @@ $filiadoModel = new FiliadoModel();
                                     ?>
                                             <tr>
                                                 <th class="font-weight-bold text-secondary" scope="row">#<?php echo $id_filiado; ?></th>
-                                                <td class="text-capitalize text-dark font-weight-bold"><?php echo htmlspecialchars($nome); ?></td>
+                                                <td class="text-capitalize font-weight-bold">
+                                                    <a href="filiado.php?id=<?php echo $id_filiado; ?>" class="text-dark text-decoration-none hover-danger d-inline-flex align-items-center">
+                                                        <span><?php echo htmlspecialchars($nome); ?></span>
+                                                        <i class="fa-solid fa-arrow-up-right-from-square ml-2 text-danger small opacity-75"></i>
+                                                    </a>
+                                                </td>
                                                 <td class="text-capitalize text-muted"><?php echo htmlspecialchars($dojo); ?></td>
                                                 <td class="text-capitalize"><span class="badge badge-light border text-danger font-weight-bold px-2 py-1"><?php echo htmlspecialchars($graduacao_nome); ?></span></td>
                                             </tr>

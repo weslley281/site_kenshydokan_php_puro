@@ -102,13 +102,22 @@ include_once "../models/filiadoModel.php";
       <?php
       require_once __DIR__ . '/../models/dojoModel.php';
       $dojoRepositorio = new DojoModel();
-      $dojosAfiliados = $dojoRepositorio->listarDojos();
+      $dojosAfiliados = method_exists($dojoRepositorio, 'listarDojosAtivos') 
+          ? $dojoRepositorio->listarDojosAtivos() 
+          : $dojoRepositorio->listarDojos();
 
-      if (!empty($dojosAfiliados)) {
+      // Garantir filtragem de status caso venha de array ou objeto
+      $dojosFiltrados = array_filter($dojosAfiliados, function ($dojo) {
+          $st = is_object($dojo) ? $dojo->getStatus() : ($dojo['status'] ?? '');
+          return strtolower(trim((string)$st)) === 'ativo';
+      });
+
+      if (!empty($dojosFiltrados)) {
         echo '<div class="row">';
-        foreach ($dojosAfiliados as $dojo) {
+        foreach ($dojosFiltrados as $dojo) {
+          $nomeDojo = is_object($dojo) ? $dojo->getNomeFantasia() : ($dojo['nome_fantasia'] ?? '');
           echo '<div class="col-md-4 mb-3">';
-          echo '<div class="card border-0 shadow-sm p-3 text-center bg-light font-weight-bold h-100 justify-content-center">' . htmlspecialchars($dojo['nome_fantasia']) . '</div>';
+          echo '<div class="card border-0 shadow-sm p-3 text-center bg-light font-weight-bold h-100 justify-content-center">' . htmlspecialchars($nomeDojo) . '</div>';
           echo '</div>';
         }
         echo '</div>';
@@ -235,20 +244,6 @@ include_once "../models/filiadoModel.php";
           'nome' => 'Weslley Henrique Vieira Ferraz',
           'cargo' => 'DIRETOR TÉCNICO',
           'default_img' => '../img/sensei_weslley.jpg',
-          'destaque' => false
-        ],
-        [
-          'id_filiado' => 98,
-          'nome' => 'Nilson Egues',
-          'cargo' => 'DIRETOR DE ARBITRAGEM',
-          'default_img' => '../img/sensei_nilson.jpg',
-          'destaque' => false
-        ],
-        [
-          'id_filiado' => 22,
-          'nome' => 'Elyakin Vinicius C de M Metello',
-          'cargo' => 'DIRETOR DE SAÚDE E APOIO MÉDICO',
-          'default_img' => '../img/sensei_elyakin.jpg',
           'destaque' => false
         ]
       ];

@@ -336,6 +336,40 @@ class DojoModel
         return $dojos;
     }
 
+    public function listarDojosAtivos(): array
+    {
+        $dojos = [];
+        $resultado = $this->conexao->query("SELECT * FROM dojos WHERE LOWER(status) = 'ativo'");
+
+        if ($resultado) {
+            while ($row = $resultado->fetch_assoc()) {
+                $dojo = new DojoModel(
+                    $row['id'],
+                    $row['razao_social'],
+                    $row['nome_fantasia'],
+                    $row['cnpj'],
+                    $row['id_filiado_responsavel'],
+                    $row['telefone'],
+                    $row['celular'],
+                    $row['email'],
+                    $row['cep'],
+                    $row['endereco'],
+                    $row['cidade'],
+                    $row['estado'],
+                    $row['data_filiacao'],
+                    $row['status'],
+                    $row['imagem']
+                );
+                $dojos[] = $dojo;
+            }
+            $resultado->free();
+        } else {
+            error_log("Erro ao listar dojos ativos: " . $this->conexao->error);
+        }
+
+        return $dojos;
+    }
+
     public static function getDojoById($id_dojo): ?DojoModel
     {
         $c = new Conexao();
