@@ -503,4 +503,139 @@ class FiliadoModel
             return [];
         }
     }
+
+    // Métodos para Histórico de Graduações (filiado_historico)
+
+    public function salvarHistoricoFiliado($id_filiado, array $historicos): bool
+    {
+        try {
+            $id_filiado = intval($id_filiado);
+            $hoje = date("Y-m-d");
+
+            // Remove registros anteriores para sincronizar com o estado enviado pelo formulário
+            $deletar = $this->conexao->prepare("DELETE FROM filiado_historico WHERE id_filiado = ?");
+            $deletar->bind_param("i", $id_filiado);
+            $deletar->execute();
+            $deletar->close();
+
+            if (!empty($historicos)) {
+                $inserir = $this->conexao->prepare("
+                    INSERT INTO filiado_historico (
+                        id_filiado, id_arte, id_graduacao, data_graduacao,
+                        id_instrutor, instrutor_externo, tipo_graduacao,
+                        instituicao, observacao, dataCriacao, dataMudanca
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+
+                foreach ($historicos as $h) {
+                    $id_arte = isset($h['id_arte']) ? intval($h['id_arte']) : 0;
+                    $id_graduacao = isset($h['id_graduacao']) ? intval($h['id_graduacao']) : 0;
+                    $data_graduacao = isset($h['data_graduacao']) ? trim($h['data_graduacao']) : '';
+
+                    // Ignora linhas incompletas/vazias
+                    if ($id_arte <= 0 || $id_graduacao <= 0 || empty($data_graduacao)) {
+                        continue;
+                    }
+
+                    $tipo_graduacao = (isset($h['tipo_graduacao']) && $h['tipo_graduacao'] === 'externa') ? 'externa' : 'interna';
+
+                    if ($tipo_graduacao === 'interna') {
+                        $instituicao = 'Instituto Kenshydokan';
+                    } else {
+                        $instituicao = isset($h['instituicao']) && trim($h['instituicao']) !== ''
+                            ? trim($h['instituicao'])
+                            : 'Instituição Externa';
+                    }
+
+                    $id_instrutor = (isset($h['id_instrutor']) && intval($h['id_instrutor']) > 0)
+                        ? intval($h['id_instrutor'])
+                        : null;
+
+                    $instrutor_externo = (isset($h['instrutor_externo']) && trim($h['instrutor_externo']) !== '')
+                        ? trim($h['instrutor_externo'])
+                        : null;
+
+                    $observacao = (isset($h['observacao']) && trim($h['observacao']) !== '')
+                        ? trim($h['observacao'])
+                        : null;
+
+                    $inserir->bind_param(
+                        "iiisissssss",
+                        $id_filiado,
+                        $id_arte,
+                        $id_graduacao,
+                        $data_graduacao,
+                        $id_instrutor,
+                        $instrutor_externo,
+                        $tipo_graduacao,
+                        $instituicao,
+                        $observacao,
+                        $hoje,
+                        $hoje
+                    );
+                    $inserir->execute();
+                }
+                $inserir->close();
+            }
+
+            return true;
+        } catch (Exception $e) {
+            error_log("Erro ao salvar histórico do filiado: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function buscarHistoricoFiliado($id_filiado): array
+    {
+        $dados = [];
+        $query = "
+            SELECT
+                h.id_historico,
+                h.id_filiado,
+                h.id_arte,
+                h.id_graduacao,
+                h.data_graduacao,
+                h.id_instrutor,
+                h.instrutor_externo,
+                h.tipo_graduacao,
+                h.instituicao,
+                h.observacao,
+                am.nome AS arte_nome,
+                g.graduacao AS graduacao_nome,
+                inst.nome AS instrutor_nome,
+                (SELECT u.id_usuario FROM usuarios u WHERE u.id_fil = inst.id_filiado ORDER BY u.id_usuario ASC LIMIT 1) AS instrutor_id_usuario
+            FROM filiado_historico h
+            INNER JOIN artes_marciais am ON h.id_arte = am.id_arte
+            INNER JOIN graduacoes g ON h.id_graduacao = g.id_graduacao
+            LEFT JOIN filiados inst ON h.id_instrutor = inst.id_filiado
+            WHERE h.id_filiado = ?
+            ORDER BY h.data_graduacao ASC, h.id_historico ASC
+        ";
+        try {
+            $stmt = $this->conexao->prepare($query);
+            $stmt->bind_param("i", $id_filiado);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $dados = $result->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+        } catch (Exception $e) {
+            error_log("Erro ao buscar histórico do filiado: " . $e->getMessage());
+        }
+        return $dados;
+    }
+
+    public function listarInstrutores(): array
+    {
+        $dados = [];
+        $query = "SELECT id_filiado, nome, dojo FROM filiados ORDER BY nome ASC";
+        try {
+            $resultado = $this->conexao->query($query);
+            if ($resultado) {
+                $dados = $resultado->fetch_all(MYSQLI_ASSOC);
+            }
+        } catch (Exception $e) {
+            error_log("Erro ao listar instrutores: " . $e->getMessage());
+        }
+        return $dados;
+    }
 }

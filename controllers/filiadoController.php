@@ -60,6 +60,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $graduacoes = isset($_POST["graduacoes"]) ? $_POST["graduacoes"] : [];
                 $filiadoModel->salvarGraduacoes($id_filiado, $graduacoes);
 
+                $historico = isset($_POST["historico"]) && is_array($_POST["historico"]) ? $_POST["historico"] : [];
+                $filiadoModel->salvarHistoricoFiliado($id_filiado, $historico);
+
                 exibirMensagemEredirecionar(MSG_SUCESSO, '../views/admin/index.php?pagina=filiados');
             } else {
                 exibirMensagemEredirecionar(MSG_ERRO, '../views/admin/index.php?pagina=filiados');

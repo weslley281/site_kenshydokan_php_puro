@@ -614,5 +614,32 @@ class Migration
             echo "Erro ao criar tabela de documentos: " . $this->conn->error;
         }
     }
+
+    public function criarTabelaFiliadoHistorico()
+    {
+        $sql = "
+        CREATE TABLE IF NOT EXISTS filiado_historico (
+            id_historico INT AUTO_INCREMENT PRIMARY KEY,
+            id_filiado INT NOT NULL,
+            id_arte INT NOT NULL,
+            id_graduacao INT NOT NULL,
+            data_graduacao DATE NOT NULL,
+            id_instrutor INT NULL DEFAULT NULL,
+            instrutor_externo VARCHAR(255) NULL DEFAULT NULL,
+            tipo_graduacao ENUM('interna', 'externa') NOT NULL DEFAULT 'interna',
+            instituicao VARCHAR(255) NOT NULL DEFAULT 'Instituto Kenshydokan',
+            observacao TEXT NULL DEFAULT NULL,
+            dataCriacao DATE DEFAULT NULL,
+            dataMudanca DATE DEFAULT NULL,
+            INDEX idx_filiado_data (id_filiado, data_graduacao),
+            FOREIGN KEY (id_filiado) REFERENCES filiados(id_filiado) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        ";
+        if ($this->conn->query($sql) === true) {
+            // Sucesso
+        } else {
+            echo "Erro ao criar tabela filiado_historico: " . $this->conn->error;
+        }
+    }
 }
 ?>

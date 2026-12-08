@@ -105,6 +105,41 @@ $graduacao = Graduacao::buscarGraduacao($id_graduacao);
       font-weight: 700;
       color: #212529;
   }
+  .history-timeline {
+      position: relative;
+      padding-left: 28px;
+  }
+  .history-timeline::before {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: #e9ecef;
+  }
+  .history-item {
+      position: relative;
+      margin-bottom: 16px;
+  }
+  .history-item:last-child {
+      margin-bottom: 0;
+  }
+  .history-dot {
+      position: absolute;
+      left: -25px;
+      top: 14px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #dc3545;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px #dc3545;
+  }
+  .history-dot.externa {
+      background: #6c757d;
+      box-shadow: 0 0 0 2px #6c757d;
+  }
 </style>
 
 <div class="container py-5">
@@ -251,6 +286,75 @@ $graduacao = Graduacao::buscarGraduacao($id_graduacao);
                         <?php endif; ?>
                     </div>
                 </div>
+
+                <?php if ($filiado_obj): ?>
+                    <?php
+                    $filiadoHistorico = $filiadoModelRepo->buscarHistoricoFiliado($id_filiado);
+                    if (!empty($filiadoHistorico)):
+                    ?>
+                    <hr class="my-4">
+                    <div>
+                        <h5 class="font-weight-bold text-danger mb-4">
+                            <i class="fa-solid fa-clock-rotate-left mr-2"></i>Histórico de Graduações
+                        </h5>
+                        <div class="history-timeline">
+                            <?php foreach ($filiadoHistorico as $hist): ?>
+                                <?php
+                                $isExterna = ($hist['tipo_graduacao'] === 'externa');
+                                $dataFormatada = !empty($hist['data_graduacao']) ? date('d/m/Y', strtotime($hist['data_graduacao'])) : '-';
+                                $nomeInstituicao = !empty($hist['instituicao']) ? $hist['instituicao'] : ($isExterna ? 'Instituição Externa' : 'Instituto Kenshydokan');
+                                $nomeInstrutor = !empty($hist['instrutor_nome']) ? $hist['instrutor_nome'] : (!empty($hist['instrutor_externo']) ? $hist['instrutor_externo'] : '');
+                                $idUsuarioInstrutor = !empty($hist['instrutor_id_usuario']) ? intval($hist['instrutor_id_usuario']) : 0;
+                                ?>
+                                <div class="history-item">
+                                    <span class="history-dot <?php echo $isExterna ? 'externa' : ''; ?>"></span>
+                                    <div class="card border-0 bg-light shadow-sm rounded">
+                                        <div class="card-body py-3 px-3">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between mb-1">
+                                                <div>
+                                                    <span class="font-weight-bold text-dark text-capitalize" style="font-size: 0.98rem;">
+                                                        <?php echo htmlspecialchars($hist['graduacao_nome']); ?>
+                                                    </span>
+                                                    <span class="text-danger font-weight-bold text-uppercase ml-2" style="font-size: 0.72rem; letter-spacing: 0.5px;">
+                                                        <?php echo htmlspecialchars($hist['arte_nome']); ?>
+                                                    </span>
+                                                </div>
+                                                <span class="badge badge-white border text-secondary px-2 py-1 font-weight-bold" style="font-size: 0.75rem;">
+                                                    <i class="fa-regular fa-calendar mr-1 text-danger"></i><?php echo $dataFormatada; ?>
+                                                </span>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center mt-2" style="gap: 10px; font-size: 0.82rem;">
+                                                <span class="badge <?php echo $isExterna ? 'badge-secondary' : 'badge-danger'; ?> px-2 py-1">
+                                                    <i class="fa-solid <?php echo $isExterna ? 'fa-building-columns' : 'fa-shield-halved'; ?> mr-1"></i>
+                                                    <?php echo $isExterna ? 'Externa' : 'Interna'; ?>: <?php echo htmlspecialchars($nomeInstituicao); ?>
+                                                </span>
+                                                <?php if (!empty($nomeInstrutor)): ?>
+                                                    <span class="text-secondary">
+                                                        <i class="fa-solid fa-user-tie mr-1 text-muted"></i>
+                                                        Prof. Responsável:
+                                                        <?php if ($idUsuarioInstrutor > 0): ?>
+                                                            <a href="ver_perfil.php?id_usuario=<?php echo $idUsuarioInstrutor; ?>" class="font-weight-bold text-dark">
+                                                                <?php echo htmlspecialchars($nomeInstrutor); ?>
+                                                            </a>
+                                                        <?php else: ?>
+                                                            <strong class="text-dark"><?php echo htmlspecialchars($nomeInstrutor); ?></strong>
+                                                        <?php endif; ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
+                                            <?php if (!empty($hist['observacao'])): ?>
+                                                <div class="text-muted small mt-2 pt-2 border-top">
+                                                    <i class="fa-regular fa-note-sticky mr-1"></i><?php echo htmlspecialchars($hist['observacao']); ?>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                <?php endif; ?>
             </div>
         </div>
     </div>

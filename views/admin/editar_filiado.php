@@ -27,6 +27,10 @@ if (isset($_SESSION["id_usuario"]) && $_SESSION['nivel'] == "admin") {
 
     // Carregar graduações salvas do filiado
     $graduacoes_salvas = $filiadoRepositorio->buscarGraduacoesFiliado($id_filiado);
+
+    // Carregar histórico de graduações salvo e lista de instrutores
+    $historico_salvo = $filiadoRepositorio->buscarHistoricoFiliado($id_filiado);
+    $lista_instrutores = $filiadoRepositorio->listarInstrutores();
 ?>
   <div class="container py-4">
     <div class="d-flex align-items-center justify-content-between mb-4">
@@ -79,6 +83,25 @@ if (isset($_SESSION["id_usuario"]) && $_SESSION['nivel'] == "admin") {
               <div>
                   <button type="button" id="btn-adicionar-graduacao" class="btn btn-sm btn-danger font-weight-bold rounded-pill shadow-sm px-4">
                       <i class="fas fa-plus mr-1"></i> Adicionar Graduação
+                  </button>
+              </div>
+          </div>
+
+          <!-- Seção Opcional: Histórico de Graduações -->
+          <h5 class="text-danger font-weight-bold mb-2 mt-4">
+              <i class="fa-solid fa-clock-rotate-left mr-2"></i>Histórico de Graduações
+              <span class="badge badge-secondary font-weight-normal ml-2" style="font-size: 0.7rem;">Opcional</span>
+          </h5>
+          <p class="text-muted small mb-3">
+              Registre a trajetória cronológica de graduações do atleta. Este bloco é opcional e será exibido em ordem cronológica no perfil público.
+          </p>
+          <div class="card bg-light border-0 p-4 mb-4 rounded-lg">
+              <div id="historico-dinamico-container" class="mb-3">
+                  <!-- Linhas dinâmicas do histórico inseridas via JavaScript -->
+              </div>
+              <div>
+                  <button type="button" id="btn-adicionar-historico" class="btn btn-sm btn-outline-danger font-weight-bold rounded-pill shadow-sm px-4">
+                      <i class="fas fa-plus mr-1"></i> Adicionar Registro ao Histórico
                   </button>
               </div>
           </div>
@@ -206,6 +229,185 @@ if (isset($_SESSION["id_usuario"]) && $_SESSION['nivel'] == "admin") {
           // Linha inicial padrão em branco
           criarLinhaGraduacao("1", "");
       <?php endif; ?>
+
+      // ==========================================
+      // HISTÓRICO DE GRADUAÇÕES (OPCIONAL)
+      // ==========================================
+      const histContainer = document.getElementById("historico-dinamico-container");
+      const btnAddHist = document.getElementById("btn-adicionar-historico");
+      let indiceHist = 0;
+
+      const listaInstrutores = <?php echo json_encode($lista_instrutores); ?>;
+      const historicoSalvo = <?php echo json_encode($historico_salvo); ?>;
+
+      function escaparHtml(str) {
+          if (str === null || str === undefined) return "";
+          return String(str)
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/"/g, "&quot;")
+              .replace(/'/g, "&#039;");
+      }
+
+      function inicializarSelect2Instrutor(selectEl) {
+          if (typeof window.jQuery !== "undefined" && window.jQuery.fn && window.jQuery.fn.select2) {
+              const $sel = window.jQuery(selectEl);
+              if (!$sel.hasClass("select2-hidden-accessible")) {
+                  $sel.select2({
+                      width: "100%",
+                      language: "pt-BR",
+                      placeholder: "Selecione o professor responsável...",
+                      allowClear: true
+                  });
+              }
+          }
+      }
+
+      function criarLinhaHistorico(dados = {}) {
+          const idx = indiceHist++;
+          const idArte = dados.id_arte || "";
+          const idGraduacao = dados.id_graduacao || "";
+          const dataGrad = dados.data_graduacao || "";
+          const idInstrutor = dados.id_instrutor || "";
+          const instrutorExterno = dados.instrutor_externo || "";
+          const tipoGrad = dados.tipo_graduacao === "externa" ? "externa" : "interna";
+          const instituicao = dados.instituicao || (tipoGrad === "interna" ? "Instituto Kenshydokan" : "");
+          const observacao = dados.observacao || "";
+
+          const card = document.createElement("div");
+          card.className = "card border-0 shadow-sm mb-3 p-3 bg-white dynamic-historico-row";
+          card.id = `hist-row-${idx}`;
+
+          let artesOptions = '<option value="">Selecione a Arte Marcial...</option>';
+          listaArtes.forEach(a => {
+              const selected = String(a.id_arte) === String(idArte) ? "selected" : "";
+              artesOptions += `<option value="${a.id_arte}" ${selected}>${escaparHtml(a.nome)}</option>`;
+          });
+
+          let graduacoesOptions = '<option value="">Selecione a Graduação...</option>';
+          listaGraduacoes.forEach(g => {
+              const selected = String(g.id_graduacao) === String(idGraduacao) ? "selected" : "";
+              graduacoesOptions += `<option value="${g.id_graduacao}" ${selected}>${escaparHtml(g.graduacao)}</option>`;
+          });
+
+          let instrutoresOptions = '<option value="">Selecione o professor responsável...</option>';
+          listaInstrutores.forEach(inst => {
+              const selected = String(inst.id_filiado) === String(idInstrutor) ? "selected" : "";
+              const label = inst.dojo ? `${inst.nome} (${inst.dojo})` : inst.nome;
+              instrutoresOptions += `<option value="${inst.id_filiado}" ${selected}>${escaparHtml(label)}</option>`;
+          });
+
+          const isExterna = tipoGrad === "externa";
+
+          card.innerHTML = `
+              <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                  <span class="small font-weight-bold text-uppercase text-secondary">
+                      <i class="fa-solid fa-ribbon text-danger mr-1"></i> Registro de Graduação
+                  </span>
+                  <button type="button" class="btn btn-sm btn-outline-danger border-0 rounded-pill btn-remover-hist" data-row-id="hist-row-${idx}">
+                      <i class="fa-solid fa-trash-can mr-1"></i> Remover
+                  </button>
+              </div>
+              <div class="form-row">
+                  <div class="form-group col-md-4 mb-2">
+                      <label class="small font-weight-bold text-secondary mb-1">Arte Marcial *</label>
+                      <select name="historico[${idx}][id_arte]" class="form-control bg-light border-0" required>
+                          ${artesOptions}
+                      </select>
+                  </div>
+                  <div class="form-group col-md-4 mb-2">
+                      <label class="small font-weight-bold text-secondary mb-1">Graduação *</label>
+                      <select name="historico[${idx}][id_graduacao]" class="form-control bg-light border-0" required>
+                          ${graduacoesOptions}
+                      </select>
+                  </div>
+                  <div class="form-group col-md-4 mb-2">
+                      <label class="small font-weight-bold text-secondary mb-1">Data da Graduação *</label>
+                      <input type="date" name="historico[${idx}][data_graduacao]" class="form-control bg-light border-0" value="${escaparHtml(dataGrad)}" required>
+                  </div>
+              </div>
+              <div class="form-row">
+                  <div class="form-group col-md-4 mb-2">
+                      <label class="small font-weight-bold text-secondary mb-1">Tipo de Graduação *</label>
+                      <select name="historico[${idx}][tipo_graduacao]" class="form-control bg-light border-0 select-tipo-graduacao" required>
+                          <option value="interna" ${!isExterna ? "selected" : ""}>Interna (Instituto Kenshydokan)</option>
+                          <option value="externa" ${isExterna ? "selected" : ""}>Externa (Outra Instituição)</option>
+                      </select>
+                  </div>
+                  <div class="form-group col-md-4 mb-2">
+                      <label class="small font-weight-bold text-secondary mb-1">Instituição</label>
+                      <input type="text" name="historico[${idx}][instituicao]" class="form-control bg-light border-0 input-instituicao" value="${escaparHtml(instituicao)}" placeholder="Nome da instituição" ${!isExterna ? "readonly" : "required"}>
+                  </div>
+                  <div class="form-group col-md-4 mb-2">
+                      <label class="small font-weight-bold text-secondary mb-1">Professor Responsável (Instituto)</label>
+                      <select name="historico[${idx}][id_instrutor]" class="form-control bg-light border-0 js-select2-instrutor">
+                          ${instrutoresOptions}
+                      </select>
+                  </div>
+              </div>
+              <div class="form-row">
+                  <div class="form-group col-md-5 mb-0 wrap-instrutor-externo" style="${isExterna ? "" : "display:none;"}">
+                      <label class="small font-weight-bold text-secondary mb-1">Professor Externo (se não cadastrado)</label>
+                      <input type="text" name="historico[${idx}][instrutor_externo]" class="form-control bg-light border-0" value="${escaparHtml(instrutorExterno)}" placeholder="Nome do professor/mestre externo">
+                  </div>
+                  <div class="form-group ${isExterna ? "col-md-7" : "col-md-12"} mb-0 wrap-observacao">
+                      <label class="small font-weight-bold text-secondary mb-1">Observação (opcional)</label>
+                      <input type="text" name="historico[${idx}][observacao]" class="form-control bg-light border-0" value="${escaparHtml(observacao)}" placeholder="Ex: Banca examinadora, local, número de registro...">
+                  </div>
+              </div>
+          `;
+
+          histContainer.appendChild(card);
+
+          // Alternar comportamento Interna / Externa
+          const selectTipo = card.querySelector(".select-tipo-graduacao");
+          const inputInst = card.querySelector(".input-instituicao");
+          const wrapExt = card.querySelector(".wrap-instrutor-externo");
+          const wrapObs = card.querySelector(".wrap-observacao");
+
+          selectTipo.addEventListener("change", function() {
+              if (this.value === "interna") {
+                  inputInst.value = "Instituto Kenshydokan";
+                  inputInst.readOnly = true;
+                  inputInst.required = false;
+                  wrapExt.style.display = "none";
+                  wrapObs.classList.remove("col-md-7");
+                  wrapObs.classList.add("col-md-12");
+              } else {
+                  if (inputInst.value === "Instituto Kenshydokan") {
+                      inputInst.value = "";
+                  }
+                  inputInst.readOnly = false;
+                  inputInst.required = true;
+                  wrapExt.style.display = "";
+                  wrapObs.classList.remove("col-md-12");
+                  wrapObs.classList.add("col-md-7");
+              }
+          });
+
+          // Remover linha
+          card.querySelector(".btn-remover-hist").addEventListener("click", function() {
+              const rowId = this.getAttribute("data-row-id");
+              document.getElementById(rowId).remove();
+          });
+
+          // Inicializar Select2 se jQuery/Select2 já estiver carregado
+          const selectInstrutor = card.querySelector(".js-select2-instrutor");
+          inicializarSelect2Instrutor(selectInstrutor);
+      }
+
+      btnAddHist.addEventListener("click", () => criarLinhaHistorico());
+
+      // Popular histórico já salvo (se houver; se não houver, fica vazio pois é opcional)
+      if (Array.isArray(historicoSalvo) && historicoSalvo.length > 0) {
+          historicoSalvo.forEach(item => criarLinhaHistorico(item));
+      }
+
+      // Garante inicialização do Select2 após o rodape.php carregar jQuery + select2.min.js
+      window.addEventListener("load", function() {
+          document.querySelectorAll(".js-select2-instrutor").forEach(el => inicializarSelect2Instrutor(el));
+      });
   });
   </script>
 

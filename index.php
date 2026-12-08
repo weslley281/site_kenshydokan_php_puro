@@ -28,6 +28,7 @@ $migration->criarTabelaListaPresenca();
 $migration->criarTabelaCursosPresenciais();
 $migration->criarTabelaCursosPresenciaisInscricoes();
 $migration->criarTabelaDocumentos();
+$migration->criarTabelaFiliadoHistorico();
 
 header("Location: views/inicio.php");
 exit();
