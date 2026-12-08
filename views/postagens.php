@@ -6,26 +6,25 @@ include_once "../models/publicacaoModel.php";
 ?>
 
 <!-- Hero Banner Section -->
-<section class="blog-hero py-5 text-center text-white">
-  <div class="container py-4">
-    <h1 class="display-4 font-weight-bold mb-3 hero-title">Blog & Notícias</h1>
-    <p class="lead hero-subtitle text-muted mb-0">Acompanhe as novidades, ensinamentos e eventos do Instituto Kenshydokan</p>
+<section class="blog-hero text-center text-white">
+  <div class="container position-relative">
+    <span class="blog-hero-badge">Instituto Kenshydokan • Editorial</span>
+    <div>
+      <h1 class="display-4 font-weight-bold mb-3 hero-title">Blog & Notícias</h1>
+    </div>
+    <p class="lead hero-subtitle mb-0">Acompanhe as novidades, ensinamentos e eventos do Instituto Kenshydokan</p>
   </div>
 </section>
 
 <!-- Search and Filter Bar -->
 <div class="container search-container mb-5">
-  <div class="row justify-content-center">
-    <div class="col-md-8 col-12">
-      <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white border border-light">
-        <div class="input-group-prepend bg-white border-0">
-          <span class="input-group-text bg-white border-0 pl-4 pr-1 text-muted">
-            <i class="fa-solid fa-magnifying-glass"></i>
-          </span>
-        </div>
-        <input type="text" id="blogSearchInput" class="form-control border-0 py-4 search-input" placeholder="Pesquisar artigos por título ou conteúdo..." aria-label="Pesquisa">
-      </div>
+  <div class="input-group blog-search-box align-items-center">
+    <div class="input-group-prepend">
+      <span class="input-group-text bg-transparent border-0 pl-4 pr-2 text-danger">
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </span>
     </div>
+    <input type="text" id="blogSearchInput" class="form-control search-input" placeholder="Pesquisar artigos por título ou conteúdo..." aria-label="Pesquisa">
   </div>
 </div>
 

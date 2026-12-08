@@ -1,31 +1,49 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Verificação de autenticação ANTES de enviar qualquer HTML
+if (!isset($_SESSION["id_usuario"]) || !in_array($_SESSION['nivel'] ?? '', ['admin', 'sensei'])) {
+    header("Location: ../login.php");
+    exit();
+}
+
 include_once __DIR__ . "/../admin/menu.php";
 include_once __DIR__ . "/../../models/dojoAlunoConfigModel.php";
 include_once __DIR__ . "/../../models/dojoMensalidadeModel.php";
 include_once __DIR__ . "/../../models/dojoFinanceiroModel.php";
+include_once __DIR__ . "/../../models/dojoContasPagarModel.php";
 include_once __DIR__ . "/../../models/cursoPresencialModel.php";
 
-// Verificação de autenticação
-if (!isset($_SESSION["id_usuario"]) || !in_array($_SESSION['nivel'], ['admin', 'sensei'])) {
-    echo "<script>alert('Acesso negado.'); window.location.href = '../login.php';</script>";
-    exit();
-}
+$paginas_permitidas = ['dashboard', 'alunos', 'chamada', 'mensalidades', 'cobrancas_stripe', 'financeiro', 'contas_pagar', 'relatorios'];
+$pagina = (isset($_GET["pagina"]) && in_array($_GET["pagina"], $paginas_permitidas, true)) ? $_GET["pagina"] : 'dashboard';
 
-$pagina = isset($_GET["pagina"]) ? $_GET["pagina"] : 'dashboard';
-$referencia = isset($_GET["referencia"]) ? $_GET["referencia"] : date("Y-m");
+$referencia_raw = $_GET["referencia"] ?? date("Y-m");
+$referencia = preg_match('/^\d{4}-\d{2}$/', $referencia_raw) ? $referencia_raw : date("Y-m");
+$referencia_url = urlencode($referencia);
 
 $alunoConfigModel = new DojoAlunoConfigModel();
 $mensalidadeModel = new DojoMensalidadeModel();
 $financeiroModel = new DojoFinanceiroModel();
+$contasPagarModel = new DojoContasPagarModel();
 $cursoPresencialModel = new CursoPresencialModel();
 
-// Atualiza inadimplentes automaticamente ao carregar
-$mensalidadeModel->atualizarInadimplencias();
+// Atualiza inadimplentes e contas atrasadas automaticamente (1x por dia na sessão)
+$hoje_chave = date("Y-m-d");
+if (($_SESSION['dojo_inadimplencia_sync'] ?? '') !== $hoje_chave) {
+    $mensalidadeModel->atualizarInadimplencias();
+    $contasPagarModel->atualizarAtrasadas();
+    $_SESSION['dojo_inadimplencia_sync'] = $hoje_chave;
+}
 
 // Dados para cartões
 $resumo_financeiro = $financeiroModel->buscarResumoFinanceiroMes($referencia);
 $counts_alunos = $alunoConfigModel->contarStatus();
 $cursos_presenciais = $cursoPresencialModel->listarTodos();
+$contas_vencendo = $contasPagarModel->listarVencendoProximosDias(7);
+$total_a_receber_mes = $mensalidadeModel->buscarTotalAReceberMes($referencia);
+$total_a_pagar_mes = $contasPagarModel->buscarTotalPendenteMes($referencia);
 ?>
 
 <div class="container-fluid px-lg-5 py-4">
@@ -134,36 +152,56 @@ $cursos_presenciais = $cursoPresencialModel->listarTodos();
         </div>
     <?php endif; ?>
 
-    <!-- Navegação por Abas (Premium Responsive Pills) -->
+    <!-- Navegação por Abas (Compacta e Responsiva) -->
     <ul class="nav nav-pills nav-fill mb-4 p-1 bg-white rounded-pill shadow-sm border flex-column flex-md-row" style="gap: 5px;">
         <li class="nav-item">
-            <a class="nav-link rounded-pill font-weight-bold <?php echo ($pagina == 'dashboard') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=dashboard&referencia=<?php echo $referencia; ?>">
-                <i class="fa-solid fa-gauge mr-1"></i> Painel Geral
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'dashboard') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=dashboard&referencia=<?php echo $referencia_url; ?>">
+                <i class="fa-solid fa-gauge mr-1"></i> Painel
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link rounded-pill font-weight-bold <?php echo ($pagina == 'alunos') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=alunos&referencia=<?php echo $referencia; ?>">
-                <i class="fa-solid fa-user-check mr-1"></i> Adimplência de Atletas
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'alunos') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=alunos&referencia=<?php echo $referencia_url; ?>">
+                <i class="fa-solid fa-user-check mr-1"></i> Atletas
+                <?php if (($counts_alunos['inadimplente'] ?? 0) > 0): ?>
+                    <span class="badge badge-pill <?php echo ($pagina == 'alunos') ? 'badge-light text-danger' : 'badge-danger'; ?> ml-1" title="<?php echo (int)$counts_alunos['inadimplente']; ?> inadimplente(s)">
+                        <?php echo (int)$counts_alunos['inadimplente']; ?>
+                    </span>
+                <?php endif; ?>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link rounded-pill font-weight-bold <?php echo ($pagina == 'chamada') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=chamada&referencia=<?php echo $referencia; ?>">
-                <i class="fa-solid fa-clipboard-user mr-1"></i> Cursos Presenciais & Chamada
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'chamada') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=chamada&referencia=<?php echo $referencia_url; ?>">
+                <i class="fa-solid fa-clipboard-user mr-1"></i> Cursos & Chamada
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link rounded-pill font-weight-bold <?php echo ($pagina == 'mensalidades') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=mensalidades&referencia=<?php echo $referencia; ?>">
-                <i class="fa-solid fa-sack-dollar mr-1"></i> Anuidades & Mensalidades
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'mensalidades') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=mensalidades&referencia=<?php echo $referencia_url; ?>">
+                <i class="fa-solid fa-sack-dollar mr-1"></i> Mensalidades
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link rounded-pill font-weight-bold <?php echo ($pagina == 'cobrancas_stripe') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=cobrancas_stripe&referencia=<?php echo $referencia; ?>">
-                <i class="fa-solid fa-credit-card mr-1"></i> Cobranças Stripe
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'cobrancas_stripe') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=cobrancas_stripe&referencia=<?php echo $referencia_url; ?>">
+                <i class="fa-solid fa-credit-card mr-1"></i> Stripe
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link rounded-pill font-weight-bold <?php echo ($pagina == 'financeiro') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=financeiro&referencia=<?php echo $referencia; ?>">
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'financeiro') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=financeiro&referencia=<?php echo $referencia_url; ?>">
                 <i class="fa-solid fa-cash-register mr-1"></i> Livro Caixa
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'contas_pagar') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=contas_pagar&referencia=<?php echo $referencia_url; ?>">
+                <i class="fa-solid fa-calendar-check mr-1"></i> Contas a Pagar
+                <?php if (count($contas_vencendo) > 0): ?>
+                    <span class="badge badge-pill <?php echo ($pagina == 'contas_pagar') ? 'badge-light text-danger' : 'badge-warning text-dark'; ?> ml-1" title="<?php echo count($contas_vencendo); ?> conta(s) vencida(s) ou vencendo em 7 dias">
+                        <?php echo count($contas_vencendo); ?>
+                    </span>
+                <?php endif; ?>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-pill font-weight-bold text-nowrap <?php echo ($pagina == 'relatorios') ? 'active bg-danger text-white' : 'text-secondary'; ?>" href="index.php?pagina=relatorios&referencia=<?php echo $referencia_url; ?>">
+                <i class="fa-solid fa-chart-pie mr-1"></i> DRE & Relatórios
             </a>
         </li>
     </ul>
@@ -183,6 +221,10 @@ $cursos_presenciais = $cursoPresencialModel->listarTodos();
             include_once __DIR__ . '/cobrancas_stripe.php';
         } elseif ($pagina === 'financeiro') {
             include_once __DIR__ . '/financeiro.php';
+        } elseif ($pagina === 'contas_pagar') {
+            include_once __DIR__ . '/contas_pagar.php';
+        } elseif ($pagina === 'relatorios') {
+            include_once __DIR__ . '/relatorios.php';
         } else {
             include_once __DIR__ . '/dashboard.php';
         }
@@ -200,6 +242,8 @@ if ($pagina === 'alunos') {
     include_once __DIR__ . '/mensalidades_modals.php';
 } elseif ($pagina === 'financeiro') {
     include_once __DIR__ . '/financeiro_modals.php';
+} elseif ($pagina === 'contas_pagar') {
+    include_once __DIR__ . '/contas_pagar_modals.php';
 }
 ?>
 

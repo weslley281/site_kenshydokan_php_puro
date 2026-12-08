@@ -9,16 +9,32 @@ class DojoFinanceiroModel
     {
         $c = new Conexao();
         $this->conexao = $c->conectar();
+        $this->garantirColunasExtras();
     }
 
-    public function registrarMovimentacao($descricao, $tipo, $valor, $data_movimentacao, $categoria, $id_referencia = null): bool
+    private function garantirColunasExtras(): void
+    {
+        try {
+            $colunas = ['comprovante' => 'VARCHAR(255) NULL', 'centro_custo' => 'VARCHAR(120) NULL'];
+            foreach ($colunas as $col => $def) {
+                $res = $this->conexao->query("SHOW COLUMNS FROM dojo_financeiro LIKE '{$col}'");
+                if ($res && $res->num_rows === 0) {
+                    $this->conexao->query("ALTER TABLE dojo_financeiro ADD COLUMN {$col} {$def}");
+                }
+            }
+        } catch (Exception $e) {
+            error_log("Erro ao verificar colunas extras em dojo_financeiro: " . $e->getMessage());
+        }
+    }
+
+    public function registrarMovimentacao($descricao, $tipo, $valor, $data_movimentacao, $categoria, $id_referencia = null, $comprovante = null, $centro_custo = null): bool
     {
         try {
             $stmt = $this->conexao->prepare("
-                INSERT INTO dojo_financeiro (descricao, tipo, valor, data_movimentacao, categoria, id_referencia)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO dojo_financeiro (descricao, tipo, valor, data_movimentacao, categoria, id_referencia, comprovante, centro_custo)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ");
-            $stmt->bind_param("ssdssi", $descricao, $tipo, $valor, $data_movimentacao, $categoria, $id_referencia);
+            $stmt->bind_param("ssdssiss", $descricao, $tipo, $valor, $data_movimentacao, $categoria, $id_referencia, $comprovante, $centro_custo);
             $resultado = $stmt->execute();
             $stmt->close();
             return $resultado;
@@ -125,6 +141,104 @@ class DojoFinanceiroModel
             $stmt->close();
         } catch (Exception $e) {
             error_log("Erro ao buscar resumo anual: " . $e->getMessage());
+        }
+        return $dados;
+    }
+
+    public function buscarResumoPorCategoriaMes($referencia_mes): array
+    {
+        $dados = [];
+        $data_inicio = $referencia_mes . '-01';
+        $data_fim = date("Y-m-t", strtotime($data_inicio));
+        try {
+            $stmt = $this->conexao->prepare("
+                SELECT COALESCE(categoria, 'outros') AS categoria, tipo, SUM(valor) AS total
+                FROM dojo_financeiro
+                WHERE data_movimentacao BETWEEN ? AND ?
+                GROUP BY categoria, tipo
+                ORDER BY total DESC
+            ");
+            $stmt->bind_param("ss", $data_inicio, $data_fim);
+            $stmt->execute();
+            $dados = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+        } catch (Exception $e) {
+            error_log("Erro ao buscar DRE mensal: " . $e->getMessage());
+        }
+        return $dados;
+    }
+
+    public function buscarResumoPorCategoriaAno($ano, $excluir_mensalidades = false): array
+    {
+        $dados = [];
+        $filtro = $excluir_mensalidades ? " AND (categoria != 'mensalidade' OR categoria IS NULL)" : "";
+        try {
+            $stmt = $this->conexao->prepare("
+                SELECT COALESCE(categoria, 'outros') AS categoria, tipo, SUM(valor) AS total
+                FROM dojo_financeiro
+                WHERE YEAR(data_movimentacao) = ? {$filtro}
+                GROUP BY categoria, tipo
+                ORDER BY total DESC
+            ");
+            $stmt->bind_param("i", $ano);
+            $stmt->execute();
+            $dados = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+        } catch (Exception $e) {
+            error_log("Erro ao buscar DRE anual: " . $e->getMessage());
+        }
+        return $dados;
+    }
+
+    public function buscarResumoPorCentroCusto($ano, $excluir_mensalidades = false): array
+    {
+        $dados = [];
+        $filtro = $excluir_mensalidades ? " AND (categoria != 'mensalidade' OR categoria IS NULL)" : "";
+        try {
+            $stmt = $this->conexao->prepare("
+                SELECT 
+                    COALESCE(NULLIF(TRIM(centro_custo), ''), 'Institucional Geral') AS centro_custo,
+                    SUM(CASE WHEN tipo = 'entrada' THEN valor ELSE 0 END) AS entradas,
+                    SUM(CASE WHEN tipo = 'saida' THEN valor ELSE 0 END) AS saidas,
+                    COUNT(*) AS qtd_lancamentos
+                FROM dojo_financeiro
+                WHERE YEAR(data_movimentacao) = ? {$filtro}
+                GROUP BY COALESCE(NULLIF(TRIM(centro_custo), ''), 'Institucional Geral')
+                ORDER BY (SUM(CASE WHEN tipo = 'entrada' THEN valor ELSE 0 END) - SUM(CASE WHEN tipo = 'saida' THEN valor ELSE 0 END)) DESC
+            ");
+            $stmt->bind_param("i", $ano);
+            $stmt->execute();
+            $dados = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+        } catch (Exception $e) {
+            error_log("Erro ao buscar resumo por centro de custo: " . $e->getMessage());
+        }
+        return $dados;
+    }
+
+    public function buscarResumoPorDojo($ano): array
+    {
+        $dados = [];
+        try {
+            $stmt = $this->conexao->prepare("
+                SELECT 
+                    COALESCE(NULLIF(TRIM(f.dojo), ''), 'Não informado') AS dojo_nome,
+                    COUNT(DISTINCT f.id_filiado) AS total_atletas,
+                    SUM(CASE WHEN m.status_pagamento = 'pago' THEN m.valor ELSE 0 END) AS total_pago,
+                    SUM(CASE WHEN m.status_pagamento IN ('pendente', 'atrasado') THEN m.valor ELSE 0 END) AS total_aberto
+                FROM filiados f
+                LEFT JOIN dojo_mensalidades m ON m.id_filiado = f.id_filiado AND LEFT(m.referencia, 4) = ?
+                WHERE f.confirmacao = 'sim'
+                GROUP BY COALESCE(NULLIF(TRIM(f.dojo), ''), 'Não informado')
+                ORDER BY total_pago DESC, total_atletas DESC
+            ");
+            $ano_str = (string)$ano;
+            $stmt->bind_param("s", $ano_str);
+            $stmt->execute();
+            $dados = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+        } catch (Exception $e) {
+            error_log("Erro ao buscar resumo por dojo: " . $e->getMessage());
         }
         return $dados;
     }

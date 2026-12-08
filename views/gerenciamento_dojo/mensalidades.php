@@ -1,6 +1,11 @@
 <?php
 // views/gerenciamento_dojo/mensalidades.php
-$mensalidades = $mensalidadeModel->buscarMensalidadesReferencia($referencia);
+$mensalidades_todas = $mensalidadeModel->buscarMensalidadesReferencia($referencia);
+$filtro_pag = $_GET['filtro_pag'] ?? '';
+$mensalidades = array_filter($mensalidades_todas, function ($item) use ($filtro_pag) {
+    if (empty($filtro_pag)) return true;
+    return strtolower($item['status_pagamento']) === strtolower($filtro_pag);
+});
 ?>
 
 <div class="card border-0 shadow-sm rounded-lg mb-4">
@@ -12,7 +17,13 @@ $mensalidades = $mensalidadeModel->buscarMensalidadesReferencia($referencia);
         </h5>
         <p class="text-muted small mb-0">Faturamento institucional referente ao período <strong><?php echo date("m/Y", strtotime($referencia . '-01')); ?></strong>.</p>
       </div>
-      <div class="mt-2 mt-md-0">
+      <div class="mt-2 mt-md-0 d-flex align-items-center flex-wrap" style="gap: 8px;">
+        <div class="btn-group btn-group-sm mr-2" role="group">
+          <a href="index.php?pagina=mensalidades&referencia=<?php echo urlencode($referencia); ?>" class="btn <?php echo empty($filtro_pag) ? 'btn-dark' : 'btn-outline-secondary'; ?>">Todas</a>
+          <a href="index.php?pagina=mensalidades&referencia=<?php echo urlencode($referencia); ?>&filtro_pag=atrasado" class="btn <?php echo $filtro_pag === 'atrasado' ? 'btn-danger' : 'btn-outline-danger'; ?>">Atrasadas</a>
+          <a href="index.php?pagina=mensalidades&referencia=<?php echo urlencode($referencia); ?>&filtro_pag=pendente" class="btn <?php echo $filtro_pag === 'pendente' ? 'btn-warning text-white' : 'btn-outline-warning'; ?>">Pendentes</a>
+          <a href="index.php?pagina=mensalidades&referencia=<?php echo urlencode($referencia); ?>&filtro_pag=pago" class="btn <?php echo $filtro_pag === 'pago' ? 'btn-success' : 'btn-outline-success'; ?>">Pagas</a>
+        </div>
         <!-- Botão para Gerar Mensalidades em Lote -->
         <form action="../../controllers/dojoGerenciamentoController.php" method="post" class="d-inline">
           <input type="hidden" name="tipo" value="lancar_mensalidades_mes">
@@ -71,8 +82,28 @@ $mensalidades = $mensalidadeModel->buscarMensalidadesReferencia($referencia);
                     <?php echo $label_pag; ?>
                   </span>
                 </td>
-                <td class="align-middle text-center">
-                  <?php if ($status_pag !== 'pago'): ?>
+                <td class="align-middle text-center text-nowrap">
+                  <?php if ($status_pag !== 'pago'):
+                    $tel_limpo = preg_replace('/\D/', '', $m['telefone'] ?? '');
+                    if (!empty($tel_limpo) && strlen($tel_limpo) <= 11) {
+                        $tel_limpo = '55' . $tel_limpo;
+                    }
+                    $valor_fmt = number_format($m['valor'], 2, ',', '.');
+                    $venc_fmt = date("d/m/Y", strtotime($m['data_vencimento']));
+                    $msg_lembrete = "Olá {$m['nome']}! Lembrete da sua mensalidade/anuidade Kenshydokan/WKKA (Ref: {$m['referencia']}).\n";
+                    $msg_lembrete .= "Valor: R$ {$valor_fmt} | Vencimento: {$venc_fmt}.";
+                    if (!empty($stripe_link)) {
+                        $msg_lembrete .= "\nLink para pagamento (PIX/Cartão/Boleto): {$stripe_link}";
+                    }
+                    $url_whats = !empty($tel_limpo)
+                        ? "https://api.whatsapp.com/send?phone={$tel_limpo}&text=" . urlencode($msg_lembrete)
+                        : "https://api.whatsapp.com/send?text=" . urlencode($msg_lembrete);
+                  ?>
+                    <!-- Botão Lembrete WhatsApp -->
+                    <a href="<?php echo $url_whats; ?>" target="_blank" class="btn btn-sm btn-outline-success border-0 rounded-circle mr-1" title="Enviar Lembrete no WhatsApp" style="width: 32px; height: 32px; padding: 5px 0; display: inline-flex; align-items: center; justify-content: center;">
+                      <i class="fa-brands fa-whatsapp"></i>
+                    </a>
+
                     <!-- Botão Gerar / Enviar Link Stripe -->
                     <form action="../../controllers/dojoGerenciamentoController.php" method="post" class="d-inline">
                       <input type="hidden" name="tipo" value="gerar_stripe_mensalidade">

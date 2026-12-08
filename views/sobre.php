@@ -1,6 +1,6 @@
 <?php
-$pageTitle = "Sobre o Instituto Kenshydokan | História e Diretoria";
-$pageDescription = "Conheça a história do Karatê Kenshydokan, fundado por Shihan Jonas Teixeira de Andrade. Instituição oficial de Utilidade Pública Estadual.";
+$pageTitle = "Sobre o Instituto Kenshydokan | Representação e Aulas de Artes Marciais";
+$pageDescription = "Conheça o Instituto Kenshydokan: somos representantes de grandes instituições de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu, e oferecemos aulas dessas modalidades e de Karatê Kenshydokan.";
 include "menu.php";
 include_once "../models/filiadoModel.php";
 
@@ -129,7 +129,7 @@ $membros = [
     <div class="container">
         <img src="../img/wkka.jpg" width="80" alt="Logo" class="mb-3 rounded-circle shadow-sm border border-danger" style="border-width: 2px !important;">
         <h1 class="display-4 font-weight-bold text-white mb-2">Quem Somos</h1>
-        <p class="lead text-light font-weight-light">História, Fundadores e Corpo de Professores do Karatê Kenshydokan</p>
+        <p class="lead text-light font-weight-light">História, Fundadores, Representação Institucional e Aulas de Karatê Kenshydokan, Kyokushin, Kickboxing, Muay Thai, Judô Kodokan e Jiu-Jitsu</p>
     </div>
 </div>
 
@@ -190,6 +190,7 @@ $membros = [
                 <p class="history-p">Com o tempo, o estilo começou a crescer. Vieram eventos como a 1ª Copa Várzea-grandense e o Campeonato Estadual de Karatê de Contato Kenshydokan, promovendo visibilidade e reconhecimento. A consagração veio no Mundial no Chile, quando dois atletas se tornaram campeões mundiais em suas categorias: Everson Jones Batista Leite e Emanuel Cristhian C. da Cruz.</p>
                 <p class="history-p">O crescimento também se refletiu na formação de faixas pretas, como Roset de Almeida Lobo e Rafael Carlos de Almeida Faria. Entre eles, destaca-se Weslley Henrique Vieira Ferraz, 3º Dan, discípulo direto do fundador e mais novo diretor técnico, responsável pelo registro histórico do estilo, sua expansão digital e treinamento de novos instrutores, levando o Kenshydokan ao reconhecimento nacional e internacional.</p>
                 <p class="history-p">Hoje, o Karatê Kenshydokan segue fiel à sua origem. Seu propósito não é fama, mas verdade; não é quantidade, mas qualidade. Seu juramento — o Dojô Kum Kenshydokan — representa o compromisso moral, a disciplina, a humildade, o respeito e a força guiada por sabedoria. Cada praticante jura semear o respeito, cultivar espírito inabalável e honrar o estilo.</p>
+                <p class="history-p mb-0">Além de preservar e difundir o <strong>Karatê Kenshydokan</strong>, o Instituto atua oficialmente como <strong>representante de grandes instituições de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu</strong>, oferecendo <strong>aulas regulares</strong> e formação completa em todas essas modalidades para a comunidade.</p>
             </div>
         </div>
     </div>

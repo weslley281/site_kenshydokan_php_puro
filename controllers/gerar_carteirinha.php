@@ -81,165 +81,176 @@ if ($id_imagem) {
 }
 // --- Fim da busca de imagem ---
 
-// --- Início da Geração do PDF ---
-$pdf = new FPDF('L', 'mm', [85.6, 54]); // L=Landscape, tamanho de cartão de crédito
+// --- Início da Geração do PDF (Formato Cartão ISO/IEC 7810 ID-1: 85.6 x 54 mm) ---
+$pdf = new FPDF('L', 'mm', [85.6, 54]);
 $pdf->AddPage();
-$pdf->SetMargins(3, 3, 3);
+$pdf->SetMargins(0, 0, 0);
 $pdf->SetAutoPageBreak(false);
 
-// Fundo do Cartão (Branco)
+$enc = function ($txt) {
+    return mb_convert_encoding((string)$txt, 'ISO-8859-1', 'UTF-8');
+};
+
+// Fundo geral do cartão (off-white suave)
+$pdf->SetFillColor(250, 250, 252);
+$pdf->Rect(0, 0, 85.6, 54, 'F');
+
+// Coluna lateral esquerda sutil (área da foto e registro)
+$pdf->SetFillColor(240, 242, 246);
+$pdf->Rect(0, 12.2, 26.5, 37.3, 'F');
+
+// 1. Cabeçalho Premium (Preto Carvão + Filete Vermelho Kenshydokan)
+$pdf->SetFillColor(22, 22, 26);
+$pdf->Rect(0, 0, 85.6, 11, 'F');
+
+// Filete vermelho institucional abaixo do cabeçalho
+$pdf->SetFillColor(217, 35, 45);
+$pdf->Rect(0, 11, 85.6, 1.2, 'F');
+
+// Logo no Cabeçalho (com fundo branco limpo)
 $pdf->SetFillColor(255, 255, 255);
-$pdf->Rect(1, 1, 83.6, 52, 'F');
+$pdf->Rect(3, 1.5, 8, 8, 'F');
+if (file_exists('../arquivos/logo_instituto.png')) {
+    $pdf->Image('../arquivos/logo_instituto.png', 3.2, 1.7, 7.6, 7.6);
+}
 
-// 1. Faixa do Cabeçalho (Vermelho Kenshydokan)
-$pdf->SetFillColor(217, 35, 45); // Primary Red (RGB)
-$pdf->Rect(1, 1, 83.6, 11, 'F');
-
-// Logo no Cabeçalho
-$pdf->Image('../arquivos/logo_instituto.png', 3.5, 2, 8, 8); // X, Y, Largura, Altura
-
-// Texto do Cabeçalho em Branco
+// Título e subtítulo do Cabeçalho
 $pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('Arial', 'B', 5.5);
-$pdf->SetXY(13, 2.5);
-$pdf->MultiCell(70, 2.8, mb_convert_encoding("INSTITUTO DE ARTES MARCIAIS E DEFESA PESSOAL\nKENSHYDOKAN", 'ISO-8859-1', 'UTF-8'), 0, 'L');
+$pdf->SetFont('Arial', 'B', 7.2);
+$pdf->SetXY(12.5, 2.2);
+$pdf->Cell(48, 3.2, $enc('INSTITUTO KENSHYDOKAN'), 0, 1, 'L');
 
-// 2. Faixa do Rodapé (Preto/Charcoal)
-$pdf->SetFillColor(26, 26, 26); // Dark Charcoal
-$pdf->Rect(1, 49, 83.6, 4, 'F');
+$pdf->SetTextColor(195, 198, 205);
+$pdf->SetFont('Arial', '', 4.3);
+$pdf->SetXY(12.5, 5.7);
+$pdf->Cell(50, 2.5, $enc('ARTES MARCIAIS E DEFESA PESSOAL'), 0, 1, 'L');
 
-// Texto do Rodapé
+// Selo "CREDENCIAL OFICIAL" no canto superior direito
+$pdf->SetFillColor(217, 35, 45);
+$pdf->Rect(64.5, 3.1, 18.5, 4.6, 'F');
 $pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('Arial', 'B', 4.5);
-$pdf->SetXY(1, 49.5);
-$pdf->Cell(83.6, 3, mb_convert_encoding('WKKA - WORLD KENSHYDOKAN KARATE ASSOCIATION', 'ISO-8859-1', 'UTF-8'), 0, 0, 'C');
+$pdf->SetFont('Arial', 'B', 4.2);
+$pdf->SetXY(64.5, 3.1);
+$pdf->Cell(18.5, 4.6, $enc('FILIADO OFICIAL'), 0, 0, 'C');
 
-// 3. Moldura da Foto do Filiado
+// 2. Foto do Filiado + Registro + Validade na coluna esquerda
+$pdf->SetFillColor(255, 255, 255);
 $pdf->SetDrawColor(217, 35, 45);
 $pdf->SetLineWidth(0.35);
-$pdf->Rect(3.8, 13.8, 21.4, 28.4); // Moldura ligeiramente maior que a foto
+$pdf->Rect(3.2, 14, 20.1, 24.1, 'DF');
+$pdf->Image($caminho_foto, 3.5, 14.3, 19.5, 23.5);
 
-// Foto do Filiado
-$pdf->Image($caminho_foto, 4, 14, 21, 28); // X, Y, Largura, Altura
+// Badge de Registro abaixo da foto
+$registro_fmt = 'REG. #' . str_pad($filiado->getCodigo(), 5, '0', STR_PAD_LEFT);
+$pdf->SetFillColor(26, 26, 30);
+$pdf->Rect(3.2, 39.2, 20.1, 4.2, 'F');
+$pdf->SetTextColor(255, 255, 255);
+$pdf->SetFont('Arial', 'B', 4.8);
+$pdf->SetXY(3.2, 39.2);
+$pdf->Cell(20.1, 4.2, $enc($registro_fmt), 0, 0, 'C');
 
-// 4. Informações do Filiado
-// Nome do Aluno (Em destaque, caixa alta, cor escura)
-$pdf->SetTextColor(26, 26, 26);
-$pdf->SetFont('Arial', 'B', 8);
-$pdf->SetXY(28, 14);
-$pdf->Cell(53, 4, mb_convert_encoding(strtoupper($filiado->getNome()), 'ISO-8859-1', 'UTF-8'), 0, 1, 'L');
-
-// Linha divisória abaixo do nome
-$pdf->SetDrawColor(217, 35, 45);
-$pdf->SetLineWidth(0.2);
-$pdf->Line(28, 18.5, 81, 18.5);
-
-// Lista de Informações Alinhadas (Estilo Tabela)
-$detalhes = [
-    'Dojo' => $filiado->getDojo(),
-    'Registro' => str_pad($filiado->getCodigo(), 5, '0', STR_PAD_LEFT),
-    'Nascimento' => date('d/m/Y', strtotime($filiado->getDataNascimento())),
-    'Graduação' => !empty($graduacoes_list) ? $graduacoes_list : ['Sem graduação'],
-    'Validade' => '31/12/' . date('Y')
-];
-
-// Calcula o número total de linhas físicas para ajustar o espaçamento
-$num_graduacoes = !empty($graduacoes_list) ? count($graduacoes_list) : 1;
-$total_linhas = 4 + $num_graduacoes;
-
-if ($total_linhas <= 5) {
-    $spacing = 2.8;
-} elseif ($total_linhas == 6) {
-    $spacing = 2.4;
-} elseif ($total_linhas <= 8) {
-    $spacing = 2.1;
-} else {
-    $spacing = 1.8;
-}
-
-$y_detalhe = 19.5;
-foreach ($detalhes as $label => $value) {
-    $pdf->SetXY(28, $y_detalhe);
-    
-    if ($label === 'Graduação' && is_array($value)) {
-        // Label (Cinza, Negrito)
-        $pdf->SetFont('Arial', 'B', 5.5);
-        $pdf->SetTextColor(110, 110, 110);
-        $pdf->Cell(15, 3, mb_convert_encoding($label . ':', 'ISO-8859-1', 'UTF-8'), 0, 0, 'L');
-        
-        // Determina tamanho uniforme de fonte para todas as graduações
-        $max_len = 0;
-        foreach ($value as $grad_item) {
-            $max_len = max($max_len, strlen($grad_item));
-        }
-        
-        $font_size = 4.8;
-        if ($max_len > 28 || count($value) > 6) {
-            $font_size = 3.6;
-        } elseif ($max_len > 20 || count($value) > 4) {
-            $font_size = 4.2;
-        }
-        
-        $first = true;
-        foreach ($value as $grad_item) {
-            if (!$first) {
-                $pdf->SetXY(43, $y_detalhe);
-            }
-            
-            // Valor (Escuro, Normal) - Fonte uniforme
-            $pdf->SetFont('Arial', '', $font_size);
-            $pdf->SetTextColor(26, 26, 26);
-            
-            // Lista não ordenada com marcador bullet point (chr(149))
-            $bullet = chr(149) . " ";
-            $pdf->Cell(38, 3, $bullet . mb_convert_encoding($grad_item, 'ISO-8859-1', 'UTF-8'), 0, 1, 'L');
-            
-            $y_detalhe += $spacing;
-            $first = false;
-        }
-        $y_detalhe -= $spacing; // Desfaz o incremento extra do último item
-    } else {
-        // Label (Cinza, Negrito)
-        $pdf->SetFont('Arial', 'B', 5.5);
-        $pdf->SetTextColor(110, 110, 110);
-        $pdf->Cell(15, 3, mb_convert_encoding($label . ':', 'ISO-8859-1', 'UTF-8'), 0, 0, 'L');
-        
-        // Valor (Escuro, Normal)
-        $pdf->SetFont('Arial', '', 5.5);
-        $pdf->SetTextColor(26, 26, 26);
-        $pdf->Cell(38, 3, mb_convert_encoding($value, 'ISO-8859-1', 'UTF-8'), 0, 1, 'L');
-    }
-    
-    $y_detalhe += $spacing;
-}
-
-// Calcula dinamicamente a posição Y da assinatura para ficar abaixo dos detalhes e evitar sobreposição
-$y_assinatura = max(33.0, $y_detalhe - $spacing + 3.5);
-
-// 5. Assinatura do Presidente
-// Desenha a imagem da assinatura
-$pdf->Image('../arquivos/assinatura_presidente.png', $x_assinatura, $y_assinatura, $largura_assinatura);
-
-// Descobre altura proporcional da imagem em mm para colocar a linha e o texto abaixo
-list($largura_px, $altura_px) = getimagesize('../arquivos/assinatura_presidente.png');
-$altura_assinatura = ($altura_px / $largura_px) * $largura_assinatura;
-
-// Linha fina para a assinatura
-$y_linha = $y_assinatura + $altura_assinatura + 0.5;
-$pdf->SetDrawColor(180, 180, 180);
-$pdf->SetLineWidth(0.15);
-$pdf->Line($x_assinatura - 2, $y_linha, $x_assinatura + $largura_assinatura + 2, $y_linha);
-
-// Texto "PRESIDENTE"
-$y_presidente = $y_linha + 0.5;
-$pdf->SetXY($x_assinatura - 2, $y_presidente);
+// Validade abaixo do registro
+$pdf->SetTextColor(100, 105, 115);
 $pdf->SetFont('Arial', 'B', 4);
-$pdf->SetTextColor(100, 100, 100);
-$pdf->Cell($largura_assinatura + 4, 2.5, mb_convert_encoding('PRESIDENTE', 'ISO-8859-1', 'UTF-8'), 0, 0, 'C');
+$pdf->SetXY(3.2, 44.3);
+$pdf->Cell(20.1, 2.2, $enc('VALIDADE'), 0, 1, 'C');
+$pdf->SetTextColor(217, 35, 45);
+$pdf->SetFont('Arial', 'B', 4.8);
+$pdf->SetXY(3.2, 46.3);
+$pdf->Cell(20.1, 2.4, $enc('31/12/' . date('Y')), 0, 0, 'C');
 
-// 6. Borda geral do cartão
+// 3. Área Principal de Dados (Direita)
+$nome_upper = mb_strtoupper(trim($filiado->getNome()), 'UTF-8');
+$nome_font = (mb_strlen($nome_upper, 'UTF-8') > 28) ? 6.4 : ((mb_strlen($nome_upper, 'UTF-8') > 22) ? 7.2 : 8.0);
+
+$pdf->SetTextColor(22, 22, 26);
+$pdf->SetFont('Arial', 'B', $nome_font);
+$pdf->SetXY(29, 14);
+$pdf->Cell(54, 4.2, $enc($nome_upper), 0, 1, 'L');
+
+// Linha vermelha fina abaixo do nome
 $pdf->SetDrawColor(217, 35, 45);
-$pdf->SetLineWidth(0.5);
-$pdf->Rect(1, 1, 83.6, 52);
+$pdf->SetLineWidth(0.25);
+$pdf->Line(29, 18.6, 82.5, 18.6);
+
+// Linha 1: Dojô e Nascimento lado a lado
+$pdf->SetXY(29, 19.6);
+$pdf->SetFont('Arial', 'B', 4.2);
+$pdf->SetTextColor(120, 125, 135);
+$pdf->Cell(34, 2.2, $enc('DOJÔ DE ORIGEM'), 0, 0, 'L');
+$pdf->Cell(20, 2.2, $enc('NASCIMENTO'), 0, 1, 'L');
+
+$pdf->SetXY(29, 21.8);
+$pdf->SetFont('Arial', 'B', 5.2);
+$pdf->SetTextColor(30, 32, 38);
+$dojo_nome = mb_strimwidth((string)$filiado->getDojo(), 0, 26, '...');
+$pdf->Cell(34, 2.8, $enc($dojo_nome), 0, 0, 'L');
+$pdf->Cell(20, 2.8, $enc(date('d/m/Y', strtotime($filiado->getDataNascimento()))), 0, 1, 'L');
+
+// Linha 2: Graduações (completas, sem reticências)
+$pdf->SetXY(29, 25.4);
+$pdf->SetFont('Arial', 'B', 4.2);
+$pdf->SetTextColor(120, 125, 135);
+$pdf->Cell(54, 2.2, $enc('GRADUAÇÕES OFICIAIS'), 0, 1, 'L');
+
+$grads_exibir = !empty($graduacoes_list) ? $graduacoes_list : ['Sem graduação registrada'];
+$qtd_grads = count($grads_exibir);
+$grad_font = ($qtd_grads > 6) ? 3.6 : (($qtd_grads > 4) ? 4.0 : 4.6);
+$grad_line_h = ($qtd_grads > 6) ? 1.85 : (($qtd_grads > 4) ? 2.15 : 2.5);
+
+$y_grad = 27.8;
+foreach ($grads_exibir as $grad_item) {
+    // Nas linhas acima da assinatura (y < 37.5) há largura total (51mm); ao lado da assinatura há 33mm
+    $largura_texto = ($y_grad < 37.2) ? 51.5 : 33.5;
+
+    $pdf->SetXY(29, $y_grad);
+    $pdf->SetTextColor(217, 35, 45);
+    $pdf->SetFont('Arial', 'B', $grad_font);
+    $pdf->Cell(2.0, $grad_line_h, chr(149), 0, 0, 'L');
+
+    $pdf->SetXY(31.0, $y_grad);
+    $pdf->SetTextColor(30, 32, 38);
+    $pdf->SetFont('Arial', '', $grad_font);
+    $pdf->MultiCell($largura_texto, $grad_line_h, $enc($grad_item), 0, 'L');
+
+    $y_grad = $pdf->GetY() + 0.35;
+}
+
+// 4. Assinatura do Presidente (canto inferior direito, posição fixa segura)
+$largura_assinatura = 17;
+$x_assinatura = 64.5;
+$y_assinatura = 38.2;
+
+if (file_exists('../arquivos/assinatura_presidente.png')) {
+    list($largura_px, $altura_px) = getimagesize('../arquivos/assinatura_presidente.png');
+    $altura_assinatura = min(6.5, ($altura_px / max(1, $largura_px)) * $largura_assinatura);
+    $pdf->Image('../arquivos/assinatura_presidente.png', $x_assinatura, $y_assinatura, $largura_assinatura, $altura_assinatura);
+    $y_linha = $y_assinatura + $altura_assinatura + 0.4;
+} else {
+    $y_linha = 44.5;
+}
+
+$pdf->SetDrawColor(160, 165, 175);
+$pdf->SetLineWidth(0.15);
+$pdf->Line($x_assinatura - 1, $y_linha, $x_assinatura + $largura_assinatura + 1, $y_linha);
+
+$pdf->SetXY($x_assinatura - 1, $y_linha + 0.4);
+$pdf->SetFont('Arial', 'B', 3.8);
+$pdf->SetTextColor(100, 105, 115);
+$pdf->Cell($largura_assinatura + 2, 2.2, $enc('PRESIDENTE'), 0, 0, 'C');
+
+// 5. Rodapé institucional (Preto Carvão)
+$pdf->SetFillColor(22, 22, 26);
+$pdf->Rect(0, 49.5, 85.6, 4.5, 'F');
+
+$pdf->SetTextColor(230, 232, 236);
+$pdf->SetFont('Arial', 'B', 4.2);
+$pdf->SetXY(0, 50.2);
+$pdf->Cell(85.6, 3, $enc('WKKA  |  WORLD KENSHYDOKAN KARATE ASSOCIATION  |  kenshydokan.org.br'), 0, 0, 'C');
+
+// 6. Borda externa discreta
+$pdf->SetDrawColor(210, 212, 218);
+$pdf->SetLineWidth(0.25);
+$pdf->Rect(0.2, 0.2, 85.2, 53.6);
 
 $pdf->Output('I', 'carteirinha_kenshydokan.pdf'); // 'I' para inline, 'D' para download

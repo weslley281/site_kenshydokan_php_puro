@@ -2,12 +2,13 @@
 $page_title = "Meu Perfil";
 include __DIR__ . "/menu.php";
 include __DIR__ . "/_perfil_auth.php";
-include_once __DIR__ . "/../../models/listaPresencaModel.php";
+include_once __DIR__ . "/../../models/cursoPresencialModel.php";
 
-$presencaModel = new ListaPresencaModel();
-$frequencias = [];
+$cursoPresencialModel = new CursoPresencialModel();
+$cursos_frequencia = [];
+$total_cursos_cadastrados = $cursoPresencialModel->contarTotalCursos();
 if (!empty($filiado['id_filiado'])) {
-    $frequencias = $presencaModel->buscarFrequenciaPorFiliado($filiado['id_filiado']);
+    $cursos_frequencia = $cursoPresencialModel->listarCursosAtivosComFrequenciaFiliado($filiado['id_filiado']);
 }
 ?>
 
@@ -32,26 +33,35 @@ if (!empty($filiado['id_filiado'])) {
 				<div class="col-lg-9">
 					<?php include __DIR__ . "/_perfil_info_card.php"; ?>
 
-					<?php if (!empty($frequencias)): ?>
-						<div class="card border-0 shadow-sm rounded-lg mb-4 mt-3">
-							<div class="card-body p-4">
-								<h5 class="font-weight-bold text-danger mb-4 border-bottom pb-2">
-									<i class="fa-solid fa-chart-line mr-2"></i>Frequência e Desempenho nas Aulas
-								</h5>
+					<div class="card border-0 shadow-sm rounded-lg mb-4 mt-3">
+						<div class="card-body p-4">
+							<h5 class="font-weight-bold text-danger mb-4 border-bottom pb-2">
+								<i class="fa-solid fa-chart-line mr-2"></i>Frequência nos Cursos Presenciais
+							</h5>
+
+							<?php if (!empty($cursos_frequencia)): ?>
 								<div class="row">
-									<?php foreach ($frequencias as $freq): 
-										$pct = $freq['taxa_frequencia'];
+									<?php foreach ($cursos_frequencia as $curso_f): 
+										$pct = $curso_f['taxa_frequencia'];
 										$bar_color = 'bg-success';
 										if ($pct < 50) {
 											$bar_color = 'bg-danger';
-										} elseif ($pct < 75) {
+										} elseif ($pct < 70) {
 											$bar_color = 'bg-warning';
 										}
+										$st_label = ($curso_f['status'] === 'em_andamento') ? 'Em andamento' : 'Aberto';
+										$st_badge = ($curso_f['status'] === 'em_andamento') ? 'badge-primary' : 'badge-success';
 									?>
 										<div class="col-md-6 mb-3">
 											<div class="p-3 border rounded-lg bg-light h-100 shadow-sm transition-hover">
-												<h6 class="font-weight-bold text-dark mb-3 text-capitalize"><?php echo htmlspecialchars($freq['modalidade']); ?></h6>
-												
+												<div class="d-flex justify-content-between align-items-start mb-2">
+													<h6 class="font-weight-bold text-dark mb-0 pr-2"><?php echo htmlspecialchars($curso_f['titulo']); ?></h6>
+													<span class="badge <?php echo $st_badge; ?> text-uppercase" style="font-size: 0.65rem;"><?php echo $st_label; ?></span>
+												</div>
+												<?php if (!empty($curso_f['ministrante'])): ?>
+													<p class="text-muted small mb-2"><i class="fa-solid fa-user-tie mr-1"></i><?php echo htmlspecialchars($curso_f['ministrante']); ?></p>
+												<?php endif; ?>
+
 												<div class="d-flex align-items-center mb-3">
 													<div class="progress flex-grow-1 mr-3" style="height: 10px; border-radius: 5px;">
 														<div class="progress-bar <?php echo $bar_color; ?>" role="progressbar" style="width: <?php echo $pct; ?>%; border-radius: 5px;" aria-valuenow="<?php echo $pct; ?>" aria-valuemin="0" aria-valuemax="100"></div>
@@ -62,24 +72,33 @@ if (!empty($filiado['id_filiado'])) {
 												<div class="row text-secondary text-center" style="font-size: 0.8rem;">
 													<div class="col-4 border-right">
 														<span class="d-block text-uppercase font-weight-bold text-muted" style="font-size: 0.6rem;">Total Aulas</span>
-														<span class="h6 font-weight-bold text-dark"><?php echo $freq['total_aulas']; ?></span>
+														<span class="h6 font-weight-bold text-dark"><?php echo $curso_f['total_aulas']; ?></span>
 													</div>
 													<div class="col-4 border-right">
 														<span class="d-block text-uppercase font-weight-bold text-muted" style="font-size: 0.6rem;">Presenças</span>
-														<span class="h6 font-weight-bold text-success"><?php echo $freq['total_presencas']; ?></span>
+														<span class="h6 font-weight-bold text-success"><?php echo $curso_f['total_presencas']; ?></span>
 													</div>
 													<div class="col-4">
 														<span class="d-block text-uppercase font-weight-bold text-muted" style="font-size: 0.6rem;">Faltas</span>
-														<span class="h6 font-weight-bold text-danger"><?php echo $freq['total_faltas']; ?></span>
+														<span class="h6 font-weight-bold text-danger"><?php echo $curso_f['total_faltas']; ?></span>
 													</div>
 												</div>
 											</div>
 										</div>
 									<?php endforeach; ?>
 								</div>
-							</div>
+							<?php else: ?>
+								<div class="text-center py-3 px-2 text-muted small">
+									<i class="fa-regular fa-calendar-xmark mr-1"></i>
+									<?php if ($total_cursos_cadastrados === 0): ?>
+										Nenhum curso presencial cadastrado no momento.
+									<?php else: ?>
+										No momento não há cursos presenciais em andamento — todos os cursos cadastrados já foram encerrados.
+									<?php endif; ?>
+								</div>
+							<?php endif; ?>
 						</div>
-					<?php endif; ?>
+					</div>
 					
 					<div class="text-center my-5">
 						<h2 class="font-weight-bold text-dark mb-0">Cursos Disponíveis</h2>

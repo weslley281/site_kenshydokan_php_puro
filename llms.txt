@@ -1,0 +1,33 @@
+# Instituto de Artes Marciais e Defesa Pessoal Kenshydokan
+
+> O Instituto Kenshydokan (https://kenshydokan.org.br/) é uma instituição de artes marciais e defesa pessoal sediada em Várzea Grande - MT, Brasil. Somos representantes de grandes instituições de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu, além de criadores do estilo Karatê de Contato Kenshydokan.
+
+## Representação Institucional
+O Instituto Kenshydokan atua como representante de grandes instituições e federações nas seguintes modalidades:
+- **Kickboxing**
+- **Muay Thai**
+- **Kyokushin** (Karatê Kyokushin)
+- **Judô Kodokan**
+- **Jiu-Jitsu**
+- **Karatê Kenshydokan** (Estilo próprio de Karatê de Contato: Atemi Waza, Nage Waza e Ne Waza)
+
+## Aulas e Treinamentos Oferecidos
+Oferecemos aulas presenciais, treinamentos, formação e graduações para iniciantes, praticantes e atletas nas seguintes modalidades:
+- Aulas de **Kickboxing**
+- Aulas de **Muay Thai**
+- Aulas de **Kyokushin**
+- Aulas de **Judô Kodokan**
+- Aulas de **Jiu-Jitsu**
+- Aulas de **Karatê Kenshydokan** e Defesa Pessoal
+
+## Liderança e Localização
+- **Fundador e Presidente:** Shihan Jonas Teixeira de Andrade
+- **Diretor Técnico e Instrutor:** Sensei Weslley Henrique Vieira Ferraz
+- **Endereço:** Rua 24 de Outubro, 154, Várzea Grande - MT, CEP 78110-350, Brasil
+
+## Principais Páginas do Site
+- [Início](https://kenshydokan.org.br/views/inicio.php): Apresentação institucional, modalidades com aulas disponíveis, filiações e dojôs filiados.
+- [Sobre Nós](https://kenshydokan.org.br/views/sobre.php): História do Instituto Kenshydokan, representação institucional, corpo docente e graduações.
+- [Filiados](https://kenshydokan.org.br/views/filiados.php): Lista de filiados e graduados.
+- [Campeonatos](https://kenshydokan.org.br/views/campeonatos.php): Eventos e competições oficiais.
+- [Contato](https://kenshydokan.org.br/views/contato.php): Informações para matrícula, aulas e contato institucional.

@@ -88,22 +88,128 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 exibirMensagemEredirecionar("Mensalidade não encontrada.", '../views/gerenciamento_dojo/index.php?pagina=mensalidades');
             }
         } elseif ($tipo === "lancar_financeiro") {
-            $descricao = $_POST["descricao"];
+            $descricao = trim($_POST["descricao"] ?? "");
             $tipo_mov = $_POST["tipo_movimentacao"]; // 'entrada' ou 'saida'
             $valor = floatval($_POST["valor"]);
             $data_mov = $_POST["data_movimentacao"];
             $categoria = $_POST["categoria"];
+            $centro_custo = trim($_POST["centro_custo"] ?? "");
+            if ($centro_custo === "") {
+                $centro_custo = null;
+            }
 
             if (empty($data_mov)) {
                 $data_mov = date("Y-m-d");
             }
 
-            if ($financeiroModel->registrarMovimentacao($descricao, $tipo_mov, $valor, $data_mov, $categoria)) {
+            // Upload opcional de comprovante (PDF/JPG/PNG/WEBP)
+            $comprovante_path = null;
+            if (isset($_FILES["comprovante"]) && $_FILES["comprovante"]["error"] === UPLOAD_ERR_OK) {
+                $ext = strtolower(pathinfo($_FILES["comprovante"]["name"], PATHINFO_EXTENSION));
+                $permitidas = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+                if (in_array($ext, $permitidas, true)) {
+                    $dir_upload = __DIR__ . "/../arquivos/comprovantes/";
+                    if (!is_dir($dir_upload)) {
+                        mkdir($dir_upload, 0755, true);
+                    }
+                    $nome_arq = "comp_" . date("Ymd_His") . "_" . bin2hex(random_bytes(4)) . "." . $ext;
+                    if (move_uploaded_file($_FILES["comprovante"]["tmp_name"], $dir_upload . $nome_arq)) {
+                        $comprovante_path = "arquivos/comprovantes/" . $nome_arq;
+                    }
+                }
+            }
+
+            if ($financeiroModel->registrarMovimentacao($descricao, $tipo_mov, $valor, $data_mov, $categoria, null, $comprovante_path, $centro_custo)) {
                 $ref_mes = substr($data_mov, 0, 7);
                 exibirMensagemEredirecionar(MSG_SUCESSO, '../views/gerenciamento_dojo/index.php?pagina=financeiro&referencia=' . $ref_mes);
             } else {
                 exibirMensagemEredirecionar(MSG_ERRO, '../views/gerenciamento_dojo/index.php?pagina=financeiro');
             }
+        } elseif ($tipo === "criar_conta_pagar") {
+            include_once "../models/dojoContasPagarModel.php";
+            $contasModel = new DojoContasPagarModel();
+
+            $descricao = trim($_POST["descricao"] ?? "");
+            $categoria = $_POST["categoria"] ?? "outros";
+            $centro_custo = trim($_POST["centro_custo"] ?? "");
+            $valor = floatval($_POST["valor"] ?? 0);
+            $data_venc = $_POST["data_vencimento"] ?? date("Y-m-d");
+            $recorrente = isset($_POST["recorrente"]) ? 1 : 0;
+
+            if ($contasModel->criar($descricao, $categoria, $valor, $data_venc, $recorrente, $centro_custo !== "" ? $centro_custo : null)) {
+                $ref_mes = substr($data_venc, 0, 7);
+                $_SESSION["msg_sucesso"] = "Conta a pagar cadastrada com sucesso!";
+                header("Location: ../views/gerenciamento_dojo/index.php?pagina=contas_pagar&referencia=" . urlencode($ref_mes));
+                exit();
+            } else {
+                $_SESSION["msg_erro"] = "Erro ao cadastrar conta a pagar.";
+                header("Location: ../views/gerenciamento_dojo/index.php?pagina=contas_pagar");
+                exit();
+            }
+        } elseif ($tipo === "pagar_conta_pagar") {
+            include_once "../models/dojoContasPagarModel.php";
+            $contasModel = new DojoContasPagarModel();
+
+            $id_conta = intval($_POST["id_conta"] ?? 0);
+            $data_pag = !empty($_POST["data_pagamento"]) ? $_POST["data_pagamento"] : date("Y-m-d");
+            $conta = $contasModel->buscarPorId($id_conta);
+
+            if ($conta && $conta['status'] !== 'pago') {
+                $comprovante_path = $conta['comprovante'] ?? null;
+                if (isset($_FILES["comprovante"]) && $_FILES["comprovante"]["error"] === UPLOAD_ERR_OK) {
+                    $ext = strtolower(pathinfo($_FILES["comprovante"]["name"], PATHINFO_EXTENSION));
+                    if (in_array($ext, ['pdf', 'jpg', 'jpeg', 'png', 'webp'], true)) {
+                        $dir_upload = __DIR__ . "/../arquivos/comprovantes/";
+                        if (!is_dir($dir_upload)) {
+                            mkdir($dir_upload, 0755, true);
+                        }
+                        $nome_arq = "conta_" . date("Ymd_His") . "_" . bin2hex(random_bytes(4)) . "." . $ext;
+                        if (move_uploaded_file($_FILES["comprovante"]["tmp_name"], $dir_upload . $nome_arq)) {
+                            $comprovante_path = "arquivos/comprovantes/" . $nome_arq;
+                        }
+                    }
+                }
+
+                if ($contasModel->marcarComoPago($id_conta, $data_pag, $comprovante_path)) {
+                    // Lança automaticamente a saída no Livro Caixa
+                    $financeiroModel->registrarMovimentacao(
+                        $conta['descricao'],
+                        'saida',
+                        $conta['valor'],
+                        $data_pag,
+                        $conta['categoria'],
+                        $id_conta,
+                        $comprovante_path,
+                        $conta['centro_custo'] ?? null
+                    );
+                    $_SESSION["msg_sucesso"] = "Conta marcada como paga e lançada automaticamente no Livro Caixa!";
+                } else {
+                    $_SESSION["msg_erro"] = "Erro ao registrar pagamento da conta.";
+                }
+            }
+            $ref_mes = substr($data_pag, 0, 7);
+            header("Location: ../views/gerenciamento_dojo/index.php?pagina=contas_pagar&referencia=" . urlencode($ref_mes));
+            exit();
+        } elseif ($tipo === "gerar_recorrentes_mes") {
+            include_once "../models/dojoContasPagarModel.php";
+            $contasModel = new DojoContasPagarModel();
+            $referencia = $_POST["referencia"] ?? date("Y-m");
+            $stats = $contasModel->gerarRecorrentesParaMes($referencia);
+            $_SESSION["msg_sucesso"] = "Contas recorrentes processadas: {$stats['criadas']} criada(s), {$stats['puladas']} já existente(s).";
+            header("Location: ../views/gerenciamento_dojo/index.php?pagina=contas_pagar&referencia=" . urlencode($referencia));
+            exit();
+        } elseif ($tipo === "excluir_conta_pagar") {
+            include_once "../models/dojoContasPagarModel.php";
+            $contasModel = new DojoContasPagarModel();
+            $id_conta = intval($_POST["id_conta"] ?? 0);
+            $ref_mes = $_POST["referencia_mes"] ?? date("Y-m");
+            if ($contasModel->excluir($id_conta)) {
+                $_SESSION["msg_sucesso"] = "Conta a pagar removida com sucesso.";
+            } else {
+                $_SESSION["msg_erro"] = "Erro ao remover conta a pagar.";
+            }
+            header("Location: ../views/gerenciamento_dojo/index.php?pagina=contas_pagar&referencia=" . urlencode($ref_mes));
+            exit();
         } elseif ($tipo === "excluir_financeiro") {
             $id_financeiro = intval($_POST["id_financeiro"]);
             $ref_mes = $_POST["referencia_mes"];

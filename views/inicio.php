@@ -1,6 +1,6 @@
 <?php
-$pageTitle = "Instituto Kenshydokan | Karatê de Contato e Defesa Pessoal";
-$pageDescription = "Aulas de Karatê de Contato, Defesa Pessoal, Judô e Jiu-Jitsu em Várzea Grande - MT. Venha treinar no Instituto Kenshydokan!";
+$pageTitle = "Instituto Kenshydokan | Aulas de Karatê, Kyokushin, Kickboxing, Muay Thai, Judô Kodokan e Jiu-Jitsu";
+$pageDescription = "Instituto Kenshydokan: representantes de grandes instituições de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu. Oferecemos aulas de todas essas modalidades e Karatê Kenshydokan em Várzea Grande - MT.";
 include "menu.php";
 include_once "../models/filiadoModel.php";
 ?>
@@ -50,12 +50,74 @@ include_once "../models/filiadoModel.php";
   </div>
   <hr class="my-5 w-75">
 
+  <!-- Modalidades e Aulas -->
+  <div class="container py-4">
+    <section class="page-section" id="modalidades-aulas">
+      <div class="text-center mb-4">
+        <span class="badge badge-danger px-3 py-2 rounded-pill font-weight-bold text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 1px;">Aulas e Representação Oficial</span>
+        <h2 class="font-weight-bold">Modalidades que Ensinamos</h2>
+        <p class="lead text-muted mx-auto" style="max-width: 820px;">
+          No <strong>Instituto Kenshydokan</strong>, somos <strong>representantes de grandes instituições</strong> de <strong>Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu</strong>, além de sermos a casa oficial do <strong>Karatê Kenshydokan</strong>. Oferecemos <strong>aulas presenciais</strong> de todas essas modalidades para iniciantes, praticantes e atletas.
+        </p>
+      </div>
+
+      <div class="row">
+        <div class="col-md-4 mb-4">
+          <div class="card h-100 border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+            <h3 class="h5 font-weight-bold text-danger mb-2">Karatê Kenshydokan</h3>
+            <p class="text-muted mb-0">Aulas de Karatê de Contato (Atemi, Nage e Ne Waza) e Defesa Pessoal com metodologia completa.</p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="card h-100 border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+            <h3 class="h5 font-weight-bold text-danger mb-2">Kyokushin</h3>
+            <p class="text-muted mb-0">Aulas de Karatê Kyokushin com representação ligada a grandes instituições da modalidade.</p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="card h-100 border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+            <h3 class="h5 font-weight-bold text-danger mb-2">Kickboxing</h3>
+            <p class="text-muted mb-0">Aulas de Kickboxing para condicionamento, defesa pessoal e competição, com representação institucional.</p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="card h-100 border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+            <h3 class="h5 font-weight-bold text-danger mb-2">Muay Thai</h3>
+            <p class="text-muted mb-0">Aulas de Muay Thai tradicional e esportivo, representando grandes instituições da arte marcial.</p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="card h-100 border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+            <h3 class="h5 font-weight-bold text-danger mb-2">Judô Kodokan</h3>
+            <p class="text-muted mb-0">Aulas de Judô Kodokan com foco técnico, disciplina e vínculo com grandes entidades da modalidade.</p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="card h-100 border-0 shadow-sm p-4 text-center" style="border-radius: 12px;">
+            <h3 class="h5 font-weight-bold text-danger mb-2">Jiu-Jitsu</h3>
+            <p class="text-muted mb-0">Aulas de Jiu-Jitsu com foco em técnica, controle de solo e defesa pessoal, com representação oficial.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mt-2">
+        <a href="contato.php" class="btn btn-danger btn-lg px-4 font-weight-bold shadow-sm">Quero Fazer uma Aula Experimental</a>
+      </div>
+    </section>
+  </div>
+  <!-- Fim Modalidades e Aulas -->
+
+  <hr class="my-5 w-75">
+
   <!--Filiações-->
   <div class="container py-4">
     <section class="page-section" id="services">
       <div class="container">
         <div class="text-center mb-5">
           <h2 class="font-weight-bold">Somos Filiados a</h2>
+          <p class="text-muted mx-auto mt-2" style="max-width: 760px;">
+            Representamos grandes instituições de <strong>Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu</strong>, garantindo ensino sério, reconhecimento e graduações oficiais.
+          </p>
         </div>
 
         <?php

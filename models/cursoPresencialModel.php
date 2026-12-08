@@ -253,4 +253,63 @@ class CursoPresencialModel
             return ['sucesso' => false, 'erro' => $e->getMessage()];
         }
     }
+
+    public function listarCursosAtivosComFrequenciaFiliado($id_filiado): array
+    {
+        $dados = [];
+        $query = "
+            SELECT 
+                c.id_curso_presencial,
+                c.titulo,
+                c.ministrante,
+                c.local,
+                c.total_aulas,
+                c.carga_horaria,
+                c.status,
+                c.data_inicio,
+                c.data_fim,
+                COALESCE(SUM(CASE WHEN p.status = 'P' THEN 1 ELSE 0 END), 0) AS total_presencas,
+                COALESCE(SUM(CASE WHEN p.status = 'F' THEN 1 ELSE 0 END), 0) AS total_faltas
+            FROM cursos_presenciais c
+            LEFT JOIN lista_presenca p 
+                ON p.id_curso_presencial = c.id_curso_presencial AND p.id_filiado = ?
+            WHERE c.status != 'encerrado'
+            GROUP BY c.id_curso_presencial, c.titulo, c.ministrante, c.local, c.total_aulas, c.carga_horaria, c.status, c.data_inicio, c.data_fim
+            ORDER BY c.status = 'em_andamento' DESC, c.data_inicio DESC
+        ";
+        try {
+            $stmt = $this->conexao->prepare($query);
+            $stmt->bind_param("i", $id_filiado);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            while ($row = $result->fetch_assoc()) {
+                $totalAulas = max(1, intval($row['total_aulas']));
+                $presencas = intval($row['total_presencas']);
+                $row['total_aulas'] = intval($row['total_aulas']);
+                $row['total_presencas'] = $presencas;
+                $row['total_faltas'] = intval($row['total_faltas']);
+                $row['taxa_frequencia'] = min(100.0, round(($presencas / $totalAulas) * 100, 1));
+                $dados[] = $row;
+            }
+            $stmt->close();
+        } catch (Exception $e) {
+            error_log("Erro ao listar cursos presenciais ativos com frequência do filiado: " . $e->getMessage());
+        }
+        return $dados;
+    }
+
+    public function contarTotalCursos(): int
+    {
+        try {
+            $res = $this->conexao->query("SELECT COUNT(*) AS total FROM cursos_presenciais");
+            if ($res) {
+                $row = $res->fetch_assoc();
+                $res->free();
+                return intval($row['total'] ?? 0);
+            }
+        } catch (Exception $e) {
+            error_log("Erro ao contar cursos presenciais: " . $e->getMessage());
+        }
+        return 0;
+    }
 }

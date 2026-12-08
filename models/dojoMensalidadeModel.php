@@ -47,7 +47,7 @@ class DojoMensalidadeModel
     {
         $mensalidades = [];
         $query = "
-            SELECT m.*, f.nome, 
+            SELECT m.*, f.nome, f.telefone,
                    CASE 
                        WHEN c.status_aluno = 'pausado' THEN 'pausado'
                        WHEN EXISTS (
@@ -75,6 +75,25 @@ class DojoMensalidadeModel
             error_log("Erro ao buscar mensalidades por referência: " . $e->getMessage());
         }
         return $mensalidades;
+    }
+
+    public function buscarTotalAReceberMes($referencia): float
+    {
+        try {
+            $stmt = $this->conexao->prepare("
+                SELECT COALESCE(SUM(valor), 0) AS total
+                FROM dojo_mensalidades
+                WHERE referencia = ? AND status_pagamento IN ('pendente', 'atrasado')
+            ");
+            $stmt->bind_param("s", $referencia);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            return floatval($row['total'] ?? 0);
+        } catch (Exception $e) {
+            error_log("Erro ao calcular total a receber do mês: " . $e->getMessage());
+            return 0.0;
+        }
     }
 
     public function criarMensalidade($id_filiado, $referencia, $valor, $data_vencimento): bool

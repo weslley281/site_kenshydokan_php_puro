@@ -1,4 +1,14 @@
 <?php
+// Garante $baseRoot e $baseViews caso rodape.php seja incluído isoladamente
+if (!isset($baseRoot) || !isset($baseViews)) {
+    $projetoRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
+    $scriptDir = str_replace('\\', '/', dirname(realpath($_SERVER['SCRIPT_FILENAME'] ?? __FILE__)));
+    $relPath = trim(str_replace($projetoRoot, '', $scriptDir), '/');
+    $profundidade = ($relPath === '') ? 0 : count(explode('/', $relPath));
+    $baseRoot = str_repeat('../', $profundidade);
+    $baseViews = $baseRoot . 'views/';
+}
+
 // Verifique se o cookie "cookie_accepted" não foi definido
 if (!isset($_COOKIE['cookie_accepted'])) {
     // Se o cookie não foi definido, exiba a mensagem de uso de cookies
@@ -35,8 +45,8 @@ if (isset($_POST['accept_cookie'])) {
         <p class="m-0 mb-3 text-white-50"><small>Copyright &copy; WKKA <?php echo date("Y"); ?>. Todos os direitos reservados.</small></p>
         
         <p class="m-0">
-            <a href="politicas.php">Políticas de Privacidade</a> | 
-            <a href="termos.php">Termos e Condições</a>
+            <a href="<?php echo $baseViews; ?>politicas.php">Políticas de Privacidade</a> | 
+            <a href="<?php echo $baseViews; ?>termos.php">Termos e Condições</a>
         </p>
         
         <hr class="bg-secondary my-4" style="opacity: 0.3;">
@@ -46,7 +56,7 @@ if (isset($_POST['accept_cookie'])) {
     </div>
 </footer>
 <!-- Vue.js -->
-<script src="./../libs/vue.js"></script>
+<script src="<?php echo $baseRoot; ?>libs/vue.js"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -70,21 +80,15 @@ if (isset($_POST['accept_cookie'])) {
 
 
 <!-- JavaScript (Opcional) -->
-<!-- jQuery primeiro, depois Popper.js, depois Bootstrap JS -->
-<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
+<!-- jQuery completo (suporta AJAX em admin/perfil), Popper.js e Bootstrap JS -->
+<script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
 <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous"></script>
 <!-- Select2 -->
-<script src="../libs/select2/js/select2.min.js"></script>
-<script src="../../libs/select2/js/select2.min.js"></script>
-<script src="../../../libs/select2/js/select2.min.js"></script>
-<script src="../libs/select2/js/i18n/pt-BR.js"></script>
-<script src="../../libs/select2/js/i18n/pt-BR.js"></script>
-<script src="../../../libs/select2/js/i18n/pt-BR.js"></script>
+<script src="<?php echo $baseRoot; ?>libs/select2/js/select2.min.js"></script>
+<script src="<?php echo $baseRoot; ?>libs/select2/js/i18n/pt-BR.js"></script>
 
-<script src="../libs/DataTables/datatables.js"></script>
-<script src="../../libs/DataTables/datatables.js"></script>
-<script src="../../../libs/DataTables/datatables.js"></script>
+<script src="<?php echo $baseRoot; ?>libs/DataTables/datatables.js"></script>
 
 <script src="https://vjs.zencdn.net/7.11.4/video.js"></script>
 <script>

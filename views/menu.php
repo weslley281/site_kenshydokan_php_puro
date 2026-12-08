@@ -4,6 +4,14 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 include_once __DIR__ . "/../controllers/verificar_lembrar_me.php";
 include_once __DIR__ . "/../controllers/contador_paginas.php";
+// Calcula prefixos relativos dinâmicos para funcionar em qualquer subpasta de /views/
+$projetoRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
+$scriptDir = str_replace('\\', '/', dirname(realpath($_SERVER['SCRIPT_FILENAME'] ?? __FILE__)));
+$relPath = trim(str_replace($projetoRoot, '', $scriptDir), '/');
+$profundidade = ($relPath === '') ? 0 : count(explode('/', $relPath));
+$baseRoot = str_repeat('../', $profundidade);
+$baseViews = $baseRoot . 'views/';
+
 // Obtém o caminho da URL atual
 $url_atual = $_SERVER['REQUEST_URI'];
 
@@ -55,8 +63,8 @@ $paginas = array(
 );
 
 // --- Lógica para Meta Tags Dinâmicas ---
-$pageTitle = isset($pageTitle) ? $pageTitle : 'Kenshydokan Karatê';
-$pageDescription = isset($pageDescription) ? $pageDescription : 'Somos uma instituição, criada com o intuito de divulgar o karate kenshydokan e outras artes marciais.';
+$pageTitle = isset($pageTitle) ? $pageTitle : 'Instituto Kenshydokan | Aulas de Karatê, Kyokushin, Kickboxing, Muay Thai, Judô Kodokan e Jiu-Jitsu';
+$pageDescription = isset($pageDescription) ? $pageDescription : 'O Instituto Kenshydokan é representante de grandes instituições de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu, oferecendo aulas presenciais e formação nessas modalidades e no Karatê Kenshydokan.';
 $ogImage = isset($ogImage) ? $ogImage : 'https://kenshydokan.org.br/img/logo_instituto.jpg'; // Imagem padrão
 $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
 // --- Fim da Lógica ---
@@ -96,7 +104,15 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
             "name": "Instituto de Artes Marciais e Defesa Pessoal Kenshydokan",
             "alternateName": ["Kenshidokan", "Kenshydokan Jutsu", "Federação de Karate de Contato do Brasil", "Federação de Karate de Contato do Mato Grosso"],
             "url": "https://kenshydokan.org.br/",
-            "description": "Organização dedicada ao ensino do Karatê Kenshydokan.",
+            "description": "Instituto de Artes Marciais e Defesa Pessoal Kenshydokan: somos representantes oficiais de grandes instituições de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu, além de criadores do Karatê Kenshydokan. Oferecemos aulas e treinamentos de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan, Jiu-Jitsu e Karatê de Contato Kenshydokan.",
+            "sport": [
+                "Karatê Kenshydokan",
+                "Kyokushin",
+                "Kickboxing",
+                "Muay Thai",
+                "Judô Kodokan",
+                "Jiu-Jitsu"
+            ],
             "founder": {
                 "@type": "Person",
                 "name": "Shihan Jonas Teixeira de Andrade",
@@ -147,11 +163,74 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
                     "addressCountry": "BR"
                 }
             },
-            "knowsAbout": [{
-                "@type": "DefinedTerm",
-                "name": "Kenshydokan",
-                "description": "Tradução oficial: Escola do Praticante Dedicado da Filosofia do Punho. Derivado dos ideogramas Ken (Punho), Shi (Praticante dedicado/Guerreiro), Do (Caminho/Filosofia) e Kan (Escola)."
-            }]
+            "hasOfferCatalog": {
+                "@type": "OfferCatalog",
+                "name": "Aulas de Artes Marciais e Defesa Pessoal",
+                "itemListElement": [
+                    {
+                        "@type": "Offer",
+                        "itemOffered": {
+                            "@type": "Service",
+                            "name": "Aulas de Karatê Kenshydokan",
+                            "description": "Aulas de Karatê de Contato Kenshydokan (Atemi Waza, Nage Waza e Ne Waza) e Defesa Pessoal."
+                        }
+                    },
+                    {
+                        "@type": "Offer",
+                        "itemOffered": {
+                            "@type": "Service",
+                            "name": "Aulas de Kickboxing",
+                            "description": "Aulas de Kickboxing ministradas por instituição representante de grandes entidades da modalidade."
+                        }
+                    },
+                    {
+                        "@type": "Offer",
+                        "itemOffered": {
+                            "@type": "Service",
+                            "name": "Aulas de Muay Thai",
+                            "description": "Aulas de Muay Thai ministradas por instituição representante de grandes entidades da modalidade."
+                        }
+                    },
+                    {
+                        "@type": "Offer",
+                        "itemOffered": {
+                            "@type": "Service",
+                            "name": "Aulas de Kyokushin",
+                            "description": "Aulas de Karatê Kyokushin ministradas por instituição representante de grandes entidades da modalidade."
+                        }
+                    },
+                    {
+                        "@type": "Offer",
+                        "itemOffered": {
+                            "@type": "Service",
+                            "name": "Aulas de Judô Kodokan",
+                            "description": "Aulas de Judô Kodokan ministradas por instituição representante de grandes entidades da modalidade."
+                        }
+                    },
+                    {
+                        "@type": "Offer",
+                        "itemOffered": {
+                            "@type": "Service",
+                            "name": "Aulas de Jiu-Jitsu",
+                            "description": "Aulas de Jiu-Jitsu ministradas por instituição representante de grandes entidades da modalidade."
+                        }
+                    }
+                ]
+            },
+            "knowsAbout": [
+                {
+                    "@type": "DefinedTerm",
+                    "name": "Kenshydokan",
+                    "description": "Tradução oficial: Escola do Praticante Dedicado da Filosofia do Punho. Derivado dos ideogramas Ken (Punho), Shi (Praticante dedicado/Guerreiro), Do (Caminho/Filosofia) e Kan (Escola)."
+                },
+                "Representação institucional de grandes entidades de Kickboxing, Muay Thai, Kyokushin, Judô Kodokan e Jiu-Jitsu",
+                "Aulas de Kickboxing",
+                "Aulas de Muay Thai",
+                "Aulas de Kyokushin",
+                "Aulas de Judô Kodokan",
+                "Aulas de Jiu-Jitsu",
+                "Aulas de Karatê Kenshydokan"
+            ]
         }
     </script>
 
@@ -160,7 +239,7 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
     <meta name="author" content="Weslley Henrique Vieira Ferraz" />
     <meta name="owner" content="Instituto de Artes Marciais e Defesa Pessoal Kenshydokan" />
     <meta name="copyright" content="Weslley Henrique Vieira Ferraz" />
-    <meta name="keywords" content="kenshydokan, kyokushin, federação, karate, carate, karatê, caratê, de contato, full, contact, luta, aula, aulas, Karatê, kata, kumite, mato grosso, cuiaba, varzea grande, weslley ferraz, weslley, ferraz, judo, judô, kodokan, jiu, jiu jitsu, muay thai, muay boran, kickboxing">
+    <meta name="keywords" content="kenshydokan, kyokushin, federação, karate, carate, karatê, caratê, de contato, full contact, luta, aula, aulas, aulas de kickboxing, aulas de muay thai, aulas de kyokushin, aulas de judô kodokan, aulas de jiu-jitsu, representante oficial, instituições de artes marciais, kata, kumite, mato grosso, cuiaba, varzea grande, weslley ferraz, judo, judô, kodokan, jiu, jiu jitsu, muay thai, muay boran, kickboxing">
     <meta name="description" content="<?php echo htmlspecialchars($pageDescription); ?>">
     <meta http-equiv="refresh" content="3600">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
@@ -173,7 +252,7 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
     <meta property="og:url" content="<?php echo htmlspecialchars($pageUrl); ?>">
     <meta property="og:type" content="website">
 
-    <link rel="icon" href="../img/wkka.jpg" type="image/jpg">
+    <link rel="icon" href="<?php echo $baseRoot; ?>img/wkka.jpg" type="image/jpg">
 
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
@@ -182,17 +261,13 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
     <link href="https://vjs.zencdn.net/8.6.0/video-js.css" rel="stylesheet" />
 
     <!-- Select2 -->
-    <link rel="stylesheet" href="../libs/select2/css/select2.min.css" />
-    <link rel="stylesheet" href="../../libs/select2/css/select2.min.css" />
-    <link rel="stylesheet" href="../../../libs/select2/css/select2.min.css" />
+    <link rel="stylesheet" href="<?php echo $baseRoot; ?>libs/select2/css/select2.min.css" />
     <link href="https://vjs.zencdn.net/7.11.4/video-js.css" rel="stylesheet">
 
-    <link rel="stylesheet" href="../libs/DataTables/datatables.css" />
-    <link rel="stylesheet" href="../../libs/DataTables/datatables.css" />
+    <link rel="stylesheet" href="<?php echo $baseRoot; ?>libs/DataTables/datatables.css" />
 
     <!-- Custom Modern Theme CSS -->
-    <link rel="stylesheet" href="../css/custom.css?v=1.3" />
-    <link rel="stylesheet" href="../../css/custom.css?v=1.3" />
+    <link rel="stylesheet" href="<?php echo $baseRoot; ?>css/custom.css?v=1.5" />
     <?php
     // Itera sobre as páginas e adiciona a classe "active" se a URL atual corresponder
     // foreach ($paginas as $url => $nome_da_pagina) {
@@ -204,8 +279,7 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
     contar_pagina($url_atual);
     ?>
 
-    <script src="../libs/tinymce/tinymce.min.js"></script>
-    <script src="../../libs/tinymce/tinymce.min.js"></script>
+    <script src="<?php echo $baseRoot; ?>libs/tinymce/tinymce.min.js"></script>
 
     <style>
         /* Estilização Premium do Google Translate */
@@ -233,18 +307,20 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
         }
 
         .goog-te-combo {
-            background-color: #2b3035 !important;
+            background-color: #25282c !important;
             color: #f8f9fa !important;
-            border: 1px solid #495057 !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
             border-radius: 30px !important;
-            padding: 5px 12px !important;
-            font-size: 0.85rem !important;
+            padding: 4px 10px !important;
+            font-size: 0.8rem !important;
             font-family: inherit !important;
             outline: none !important;
             cursor: pointer !important;
             font-weight: 600 !important;
+            max-width: 135px !important;
+            width: 100% !important;
             transition: all 0.25s ease-in-out !important;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1) !important;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15) !important;
         }
 
         .goog-te-combo:hover {
@@ -271,97 +347,106 @@ $pageUrl = 'https://kenshydokan.org.br' . $_SERVER['REQUEST_URI'];
     </div> -->
 
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <a class="navbar-brand bg-light rounded px-1 py-1 text-dark" href="inicio.php"><img src="../img/wkka.jpg" width="30" height="30" alt="logo da kenshydokan"> Kenshydokan</a>
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#conteudoNavbarSuportado" aria-controls="conteudoNavbarSuportado" aria-expanded="false" aria-label="Alterna navegação">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+        <div class="container-fluid px-lg-3">
+            <a class="navbar-brand d-flex align-items-center text-white" href="<?php echo $baseViews; ?>inicio.php">
+                <img src="<?php echo $baseRoot; ?>img/wkka.jpg" width="36" height="36" class="rounded-circle mr-2 navbar-logo-img" alt="logo da kenshydokan">
+                <span>Kenshydokan</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#conteudoNavbarSuportado" aria-controls="conteudoNavbarSuportado" aria-expanded="false" aria-label="Alterna navegação">
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
-        <div class="collapse navbar-collapse" id="conteudoNavbarSuportado">
-            <ul class="navbar-nav mr-auto">
-                <li class="nav-item <?php echo ($url_atual == "/views/inicio.php") ? 'active' : ''; ?>">
-                    <a class="nav-link" href="inicio.php">Home <span class="sr-only">(página atual)</span></a>
-                </li>
+            <div class="collapse navbar-collapse" id="conteudoNavbarSuportado">
+                <ul class="navbar-nav mx-auto align-items-lg-center">
+                    <li class="nav-item <?php echo ($url_atual == "/views/inicio.php") ? 'active' : ''; ?>">
+                        <a class="nav-link" href="<?php echo $baseViews; ?>inicio.php">Home <span class="sr-only">(página atual)</span></a>
+                    </li>
 
-                <li class="nav-item <?php echo ($url_atual == "/views/sobre.php") ? 'active' : ''; ?>">
-                    <a class="nav-link" href="sobre.php">Sobre</a>
-                </li>
+                    <li class="nav-item dropdown <?php echo ($url_atual == "/views/sobre.php" || $url_atual == "/views/transparencia.php" || $url_atual == "/views/filiar.php" || $url_atual == "/views/filiados.php") ? 'active' : ''; ?>">
+                        <a class="nav-link dropdown-toggle" href="#" id="dropdownInstitucional" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Institucional</a>
+                        <div class="dropdown-menu" aria-labelledby="dropdownInstitucional">
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/sobre.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>sobre.php">Sobre Nós</a>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/transparencia.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>transparencia.php">Transparência</a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/filiar.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>filiar.php">Filiar-se</a>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/filiados.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>filiados.php">Filiados</a>
+                        </div>
+                    </li>
 
-                <li class="nav-item dropdown <?php echo ($url_atual == "/views/filiar.php" || $url_atual == "/views/filiados.php") ? 'active' : ''; ?>">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Filiação</a>
-                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/filiar.php") ? 'active' : ''; ?>" href="filiar.php">Filiar-se</a>
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/filiados.php") ? 'active' : ''; ?>" href="filiados.php">Filiados</a>
-                </li>
+                    <li class="nav-item dropdown <?php echo ($url_atual == "/views/galeria.php" || $url_atual == "/views/postagens.php") ? 'active' : ''; ?>">
+                        <a class="nav-link dropdown-toggle" href="#" id="dropdownMidia" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Mídia</a>
+                        <div class="dropdown-menu" aria-labelledby="dropdownMidia">
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/galeria.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>galeria.php">Galeria</a>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/postagens.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>postagens.php">Postagens</a>
+                        </div>
+                    </li>
 
-                <li class="nav-item <?php echo ($url_atual == "/views/galeria.php") ? 'active' : ''; ?>">
-                    <a class="nav-link" href="galeria.php">Galeria</a>
-                </li>
+                    <li class="nav-item dropdown <?php echo ($url_atual == "/views/katas.php" || $url_atual == "/views/atemi_waza.php" || $url_atual == "/views/nage_waza.php" || $url_atual == "/views/katame_waza.php") ? 'active' : ''; ?>">
+                        <a class="nav-link dropdown-toggle" href="#" id="dropdownArtes" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Artes Marciais</a>
+                        <div class="dropdown-menu" aria-labelledby="dropdownArtes">
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/katas.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>katas.php">Kata</a>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/atemi_waza.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>atemi_waza.php">Atemi Waza</a>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/nage_waza.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>nage_waza.php">Nage Waza</a>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/katame_waza.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>katame_waza.php">Katame Waza</a>
+                        </div>
+                    </li>
 
-                <li class="nav-item <?php echo ($url_atual == "/views/postagens.php") ? 'active' : ''; ?>">
-                    <a class="nav-link" href="postagens.php">Postagens</a>
-                </li>
+                    <li class="nav-item dropdown <?php echo ($url_atual == "/views/campeonatos.php") ? 'active' : ''; ?>">
+                        <a class="nav-link dropdown-toggle" href="#" id="dropdownCampeonatos" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Campeonatos</a>
+                        <div class="dropdown-menu" aria-labelledby="dropdownCampeonatos">
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/campeonatos.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>campeonatos.php">Agenda de Campeonatos</a>
+                            <a class="dropdown-item <?php echo ($url_atual == "/views/campeonatos.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>campeonatos.php">Se Inscreva</a>
+                        </div>
+                    </li>
 
-                <li class="nav-item <?php echo ($url_atual == "/views/transparencia.php") ? 'active' : ''; ?>">
-                    <a class="nav-link" href="transparencia.php">Transparência</a>
-                </li>
+                    <li class="nav-item <?php echo ($url_atual == "/views/contato.php") ? 'active' : ''; ?>">
+                        <a class="nav-link" href="<?php echo $baseViews; ?>contato.php">Contato</a>
+                    </li>
+                </ul>
 
-                <li class="nav-item dropdown <?php echo ($url_atual == "/views/artes_marciais.php") ? 'active' : ''; ?>">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="bi bi-journal-text"></i> Artes Marciais</a>
-                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/artes_marciais.php") ? 'active' : ''; ?>" href="katas.php">Kata</a>
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/artes_marciais.php") ? 'active' : ''; ?>" href="atemi_waza.php">Atemi Waza</a>
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/artes_marciais.php") ? 'active' : ''; ?>" href="nage_waza.php">Nage Waza</a>
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/artes_marciais.php") ? 'active' : ''; ?>" href="katame_waza.php">Katame Waza</a>
+                <div class="navbar-actions d-flex flex-column flex-lg-row align-items-start align-items-lg-center mt-3 mt-lg-0">
+                    <!-- Minha Conta em destaque -->
+                    <ul class="navbar-nav mr-lg-3 mb-2 mb-lg-0">
+                        <li class="nav-item dropdown <?php echo (strpos($url_atual, "/views/perfil/") !== false || strpos($url_atual, "/views/admin/") !== false || strpos($url_atual, "/views/gerenciamento_dojo/") !== false || $url_atual == "/views/login.php" || $url_atual == "/views/cadastrar.php") ? 'active' : ''; ?>">
+                            <a class="nav-link dropdown-toggle btn-nav-account" href="#" id="dropdownConta" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="fa-solid fa-user-circle"></i> Minha Conta
+                            </a>
+
+                            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownConta">
+                                <?php if (isset($_SESSION['id_usuario'])) { ?>
+                                    <a class="dropdown-item <?php echo (strpos($url_atual, "/views/perfil/") !== false) ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>perfil/perfil.php">Perfil</a>
+                                    <?php if (in_array($_SESSION['nivel'] ?? '', ['admin', 'sensei'])) { ?>
+                                        <a class="dropdown-item <?php echo (strpos($url_atual, "/views/gerenciamento_dojo/") !== false) ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>gerenciamento_dojo/index.php">Gestão do Dojô</a>
+                                    <?php } ?>
+                                    <?php if (($_SESSION['nivel'] ?? '') === 'admin') { ?>
+                                        <a class="dropdown-item <?php echo (strpos($url_atual, "/views/admin/") !== false) ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>admin/index.php">Painel Admin</a>
+                                    <?php } ?>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item" href="<?php echo $baseRoot; ?>controllers/sair.php">Sair</a>
+                                <?php } else { ?>
+                                    <a class="dropdown-item <?php echo ($url_atual == "/views/login.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>login.php">Login</a>
+                                    <a class="dropdown-item <?php echo ($url_atual == "/views/cadastrar.php") ? 'active' : ''; ?>" href="<?php echo $baseViews; ?>cadastrar.php">Cadastrar-se</a>
+                                <?php } ?>
+                            </div>
+                        </li>
+                    </ul>
+
+                    <!-- Google Translate Element Integrado -->
+                    <div class="d-flex align-items-center" id="google_translate_container">
+                        <i class="fa-solid fa-language text-white mr-2" style="font-size: 1.1rem; opacity: 0.85;"></i>
+                        <div id="google_translate_element"></div>
                     </div>
-                </li>
+                </div>
 
-                <li class="nav-item dropdown <?php echo ($url_atual == "/views/campeonatos.php") ? 'active' : ''; ?>">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="bi bi-journal-text"></i> Campeonatos</a>
-                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/campeonatos.php") ? 'active' : ''; ?>" href="campeonatos.php">Agenda de Campeonatos</a>
-                        <a class="dropdown-item <?php echo ($url_atual == "/views/campeonatos.php") ? 'active' : ''; ?>" href="campeonatos.php">Se Inscreva</a>
-                    </div>
-                </li>
-
-                <li class="nav-item <?php echo ($url_atual == "/views/contato.php") ? 'active' : ''; ?>">
-                    <a class="nav-link" href="contato.php">Contato</a>
-                </li>
-
-                <li class="nav-item dropdown <?php echo (strpos($url_atual, "/views/perfil/") !== false || $url_atual == "/views/login.php") ? 'active' : ''; ?>">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        Minha Conta
-                    </a>
-
-                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                        <?php if (isset($_SESSION['id_usuario'])) { ?>
-                            <a class="dropdown-item <?php echo (strpos($url_atual, "/views/perfil/") !== false) ? 'active' : ''; ?>" href="perfil/perfil.php">Perfil</a>
-                            <a class="dropdown-item" href="../controllers/sair.php">Sair</a>
-
-                        <?php } else { ?>
-
-                            <a class="dropdown-item <?php echo ($url_atual == "/views/login.php") ? 'active' : ''; ?>" href="login.php">Login</a>
-
-                            <a class="dropdown-item <?php echo ($url_atual == "/views/cadastrar.php") ? 'active' : ''; ?>" href="cadastrar.php">Cadastrar-se</a>
-
-                        <?php } ?>
-                    </div>
-                </li>
-            </ul>
-
-            <!-- Google Translate Element Integrado -->
-            <div class="d-flex align-items-center ml-lg-3 my-2 my-lg-0" id="google_translate_container">
-                <i class="fa-solid fa-language text-white mr-2" style="font-size: 1.15rem; opacity: 0.85;"></i>
-                <div id="google_translate_element"></div>
+                <script type="text/javascript">
+                    function googleTranslateElementInit() {
+                        new google.translate.TranslateElement({
+                            pageLanguage: 'pt',
+                            includedLanguages: 'pt,en,es,fr,it,ja'
+                        }, 'google_translate_element');
+                    }
+                </script>
+                <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
             </div>
-
-            <script type="text/javascript">
-                function googleTranslateElementInit() {
-                    new google.translate.TranslateElement({
-                        pageLanguage: 'pt',
-                        includedLanguages: 'pt,en,es,fr,it,ja'
-                    }, 'google_translate_element');
-                }
-            </script>
-            <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
         </div>
     </nav>

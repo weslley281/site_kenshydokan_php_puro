@@ -14,7 +14,7 @@
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
-      <form action="../../controllers/dojoGerenciamentoController.php" method="post">
+      <form action="../../controllers/dojoGerenciamentoController.php" method="post" enctype="multipart/form-data">
         <input type="hidden" name="tipo" value="lancar_financeiro">
         
         <div class="modal-body p-4">
@@ -53,9 +53,20 @@
                 <option value="outros">Outras Movimentações</option>
               </select>
             </div>
-            <div class="col-md-6 form-group mb-0">
+            <div class="col-md-6 form-group mb-3">
               <label for="data_movimentacao" class="text-secondary small font-weight-bold text-uppercase">Data</label>
               <input type="date" class="form-control form-control-lg bg-light border-0 shadow-sm" id="data_movimentacao" name="data_movimentacao" value="<?php echo date('Y-m-d'); ?>" required>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 form-group mb-0">
+              <label for="centro_custo" class="text-secondary small font-weight-bold text-uppercase">Centro de Custo / Evento (Opcional)</label>
+              <input type="text" class="form-control bg-light border-0 shadow-sm" id="centro_custo" name="centro_custo" placeholder="Ex: Estadual 2026, Sede, Exame">
+            </div>
+            <div class="col-md-6 form-group mb-0">
+              <label for="comprovante" class="text-secondary small font-weight-bold text-uppercase">Comprovante (PDF/Imagem)</label>
+              <input type="file" class="form-control-file small mt-1" id="comprovante" name="comprovante" accept=".pdf,.jpg,.jpeg,.png,.webp">
             </div>
           </div>
         </div>
@@ -88,7 +99,7 @@
               <span aria-hidden="true">&times;</span>
             </button>
           </div>
-          <form action="../../controllers/dojoGerenciamentoController.php" method="post">
+          <form action="../../controllers/dojoGerenciamentoController.php" method="post" enctype="multipart/form-data">
             <input type="hidden" name="tipo" value="excluir_financeiro">
             <input type="hidden" name="id_financeiro" value="<?php echo $id_financeiro; ?>">
             <input type="hidden" name="referencia_mes" value="<?php echo htmlspecialchars($referencia ?? ''); ?>">
